@@ -158,6 +158,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         self.collection.insert_general_text(content).await
     }
 
+    #[allow(unused)]
     pub(crate) async fn collect_unhashed_file(
         &mut self,
         filepath: &RelativePath,
@@ -281,6 +282,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         Ok(schema_hash)
     }
 
+    #[allow(unused)]
     pub(crate) async fn insert_schema_no_source<S: Schema>(
         &mut self,
         schema: &S,
@@ -294,6 +296,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         Ok(schema_hash)
     }
 
+    #[allow(unused)]
     pub(crate) async fn insert_schema_source(
         &mut self,
         schema_hash: &FmtHash,

@@ -11,7 +11,6 @@ use mantra_schema::{
     },
 };
 use minijinja::value::ViaDeserialize;
-use serde::de::Error;
 
 pub(super) fn product_url_path(
     product_id: ViaDeserialize<ProductId>,
