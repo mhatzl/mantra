@@ -1,39 +1,69 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EvidenceMatrixSchema",
   "type": "object",
-  "required": [
-    "product",
-    "requirements"
-  ],
   "properties": {
     "product": {
-      "$ref": "#/definitions/ProductMetadata"
+      "$ref": "#/$defs/ProductMetadata"
     },
     "requirements": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/RequirementEvidence"
+        "$ref": "#/$defs/RequirementEvidence"
       }
     },
     "version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     }
   },
-  "definitions": {
+  "required": [
+    "product",
+    "requirements"
+  ],
+  "$defs": {
+    "FormattableContent": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "content"
+      ]
+    },
+    "MediaType": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
+    },
     "ProductMetadata": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
       "properties": {
         "base": {
-          "description": "Optional baseline of the product. e.g. git branch or commit hash\n\nTODO: map to requirement",
+          "description": "Optional baseline of the product.\ne.g. git branch or commit hash\n\nTODO: map to requirement",
           "type": [
             "string",
             "null"
@@ -48,7 +78,7 @@
         },
         "id": {
           "description": "The product ID.\n\nTODO: map to requirement",
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "license": {
           "description": "Optional license of the product.\n\nTODO: map to requirement",
@@ -75,39 +105,47 @@
             "null"
           ]
         }
-      }
-    },
-    "RequirementCoverageByTestsOverview": {
-      "type": "object",
+      },
       "required": [
-        "test_cases",
-        "test_runs"
-      ],
+        "id",
+        "name"
+      ]
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
+    },
+    "RequirementCoverage": {
+      "type": "object",
       "properties": {
-        "test_cases": {
-          "type": "array",
+        "covered_traces": {
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
-            "$ref": "#/definitions/TestCaseReference"
+            "$ref": "#/$defs/TraceReference"
           }
         },
-        "test_runs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/TestRunReference"
-          }
+        "directly_verified": {
+          "type": "boolean"
+        },
+        "missing_satisfy_trace": {
+          "description": "`true` means that eventhough the test covers the requirement by a `verify` trace,\nit is not covering any `satisfy` trace that exists for the requirement.\nTherefore, this test does not verify the requirement via traces.",
+          "type": "boolean"
+        },
+        "test": {
+          "$ref": "#/$defs/TestReference"
         }
-      }
+      },
+      "required": [
+        "test",
+        "directly_verified",
+        "missing_satisfy_trace"
+      ]
     },
     "RequirementEvidence": {
       "type": "object",
-      "required": [
-        "id",
-        "manual_verification",
-        "optional",
-        "product_id",
-        "state",
-        "title"
-      ],
       "properties": {
         "children": {
           "type": [
@@ -115,27 +153,17 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "covered_by": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/RequirementCoverageByTestsOverview"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "id": {
-          "type": "string"
-        },
-        "manual_verification": {
-          "type": "boolean"
-        },
-        "optional": {
-          "type": "boolean"
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/RequirementCoverage"
+          }
         },
         "parents": {
           "type": [
@@ -143,11 +171,11 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         },
-        "product_id": {
-          "type": "string"
+        "req_ref": {
+          "$ref": "#/$defs/RequirementReference"
         },
         "reviewed_in": {
           "type": [
@@ -155,39 +183,59 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/ReviewReference"
+            "$ref": "#/$defs/RequirementReview"
           }
         },
-        "state": {
-          "$ref": "#/definitions/RequirementState"
-        },
         "title": {
-          "type": "string"
+          "$ref": "#/$defs/FormattableContent"
         }
-      }
+      },
+      "required": [
+        "req_ref",
+        "title"
+      ]
     },
     "RequirementReference": {
       "type": "object",
-      "required": [
-        "id",
-        "optional",
-        "product_id",
-        "state"
-      ],
       "properties": {
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/ReqId"
+        },
+        "manual": {
+          "type": "boolean"
         },
         "optional": {
           "type": "boolean"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/RequirementState"
+          "$ref": "#/$defs/RequirementState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "id",
+        "state",
+        "optional",
+        "manual"
+      ]
+    },
+    "RequirementReview": {
+      "type": "object",
+      "properties": {
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
+        },
+        "review": {
+          "$ref": "#/$defs/ReviewReference"
+        }
+      },
+      "required": [
+        "review",
+        "rational"
+      ]
     },
     "RequirementState": {
       "oneOf": [
@@ -200,40 +248,35 @@
             "skipped",
             "deprecated",
             "excluded",
-            "unknown"
+            "unknown",
+            "draft"
           ]
         },
         {
-          "description": "Requirement may be directly or indirectly verified by children, but not all verified conditions have been fulfilled.",
+          "description": "Requirement may be directly or indirectly verified by children,\nbut not all verified conditions have been fulfilled.",
           "type": "string",
-          "enum": [
-            "partially_verified"
-          ]
+          "const": "partially_verified"
         }
       ]
     },
     "ReviewReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/ReviewState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/ReviewState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "ReviewState": {
       "type": "string",
@@ -244,53 +287,73 @@
     },
     "TestCaseReference": {
       "type": "object",
-      "required": [
-        "product_id",
-        "state",
-        "test_case_name",
-        "test_run_date",
-        "test_run_name"
-      ],
       "properties": {
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/TestState"
+          "$ref": "#/$defs/TestState"
         },
         "test_case_name": {
-          "type": "string"
-        },
-        "test_run_date": {
           "type": "string"
         },
         "test_run_name": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "test_run_name",
+        "test_case_name",
+        "state"
+      ]
+    },
+    "TestReference": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "test_run": {
+              "$ref": "#/$defs/TestRunReference"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "test_run"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "test_case": {
+              "$ref": "#/$defs/TestCaseReference"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "test_case"
+          ]
+        }
+      ]
     },
     "TestRunReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/TestState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/TestState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "TestState": {
       "description": "Possible states a test run or test case may be in.",
@@ -298,38 +361,75 @@
         {
           "description": "Test failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         },
         {
           "description": "Test is obsolete.\n\nObsolete tests must not be considered for coverage analysis.",
           "type": "string",
-          "enum": [
-            "obsolete"
-          ]
+          "const": "obsolete"
         }
+      ]
+    },
+    "TraceKind": {
+      "description": "The trace kind.\n[req(\"trace.kind\")]",
+      "oneOf": [
+        {
+          "description": "Trace links to an artifact that provides clarification for a requirement.",
+          "type": "string",
+          "const": "clarifies"
+        },
+        {
+          "description": "Trace links to an artifact that satisfies a requirement.",
+          "type": "string",
+          "const": "satisfies"
+        },
+        {
+          "description": "Trace links to an artifact that verifies a requirement.",
+          "type": "string",
+          "const": "verifies"
+        },
+        {
+          "description": "Trace link that provides no additional information.",
+          "type": "string",
+          "const": "links"
+        }
+      ]
+    },
+    "TraceReference": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/TraceKind"
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "kind"
       ]
     }
   }

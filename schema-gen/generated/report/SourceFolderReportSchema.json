@@ -1,16 +1,12 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SourceFolderReportSchema",
   "type": "object",
-  "required": [
-    "collected_by",
-    "path"
-  ],
   "properties": {
     "collected_by": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/ProductMetadata"
+        "$ref": "#/$defs/ProductMetadata"
       }
     },
     "files": {
@@ -19,7 +15,7 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/SourceChildReference"
+        "$ref": "#/$defs/SourceChildReference"
       }
     },
     "folder": {
@@ -28,7 +24,7 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/SourceChildReference"
+        "$ref": "#/$defs/SourceChildReference"
       }
     },
     "path": {
@@ -40,24 +36,24 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/SourceFolderProductCoverage"
+        "$ref": "#/$defs/SourceFolderProductCoverage"
       }
     },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     }
   },
-  "definitions": {
+  "required": [
+    "path",
+    "collected_by"
+  ],
+  "$defs": {
     "Aggregated": {
       "type": "object",
-      "required": [
-        "cnt",
-        "percentage"
-      ],
       "properties": {
         "cnt": {
           "type": "integer",
@@ -67,45 +63,49 @@
           "type": "number",
           "format": "double"
         }
-      }
+      },
+      "required": [
+        "cnt",
+        "percentage"
+      ]
     },
     "CoveredLinesSummary": {
       "type": "object",
-      "required": [
-        "covered",
-        "excluded",
-        "overridden",
-        "total",
-        "uncovered"
-      ],
       "properties": {
         "covered": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "excluded": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "overridden": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "total": {
           "type": "integer",
           "format": "int64"
         },
         "uncovered": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         }
-      }
+      },
+      "required": [
+        "total",
+        "covered",
+        "excluded",
+        "overridden",
+        "uncovered"
+      ]
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
     },
     "ProductMetadata": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
       "properties": {
         "base": {
-          "description": "Optional baseline of the product. e.g. git branch or commit hash\n\nTODO: map to requirement",
+          "description": "Optional baseline of the product.\ne.g. git branch or commit hash\n\nTODO: map to requirement",
           "type": [
             "string",
             "null"
@@ -120,7 +120,7 @@
         },
         "id": {
           "description": "The product ID.\n\nTODO: map to requirement",
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "license": {
           "description": "Optional license of the product.\n\nTODO: map to requirement",
@@ -147,55 +147,59 @@
             "null"
           ]
         }
-      }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
     },
     "SourceChildReference": {
       "type": "object",
-      "required": [
-        "collected_by",
-        "name"
-      ],
       "properties": {
         "collected_by": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/ProductId"
           }
         },
         "name": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "collected_by",
+        "name"
+      ]
     },
     "SourceFolderProductCoverage": {
       "type": "object",
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/ProductMetadata"
+        },
+        "summary": {
+          "$ref": "#/$defs/SourceProductCoverageSummary"
+        }
+      },
       "required": [
         "product",
         "summary"
-      ],
-      "properties": {
-        "product": {
-          "$ref": "#/definitions/ProductMetadata"
-        },
-        "summary": {
-          "$ref": "#/definitions/SourceProductCoverageSummary"
-        }
-      }
+      ]
     },
     "SourceProductCoverageSummary": {
       "type": "object",
-      "required": [
-        "lines",
-        "product_id"
-      ],
       "properties": {
         "lines": {
-          "$ref": "#/definitions/CoveredLinesSummary"
+          "$ref": "#/$defs/CoveredLinesSummary"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "lines"
+      ]
     }
   }
 }

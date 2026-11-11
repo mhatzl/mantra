@@ -1,24 +1,36 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ReviewSchema",
-  "description": "Defines the schema to exchange review related information. [req(\"exchange.review.schema\")]",
+  "description": "Defines the schema to exchange review related information.\n[req(\"exchange.review.schema\")]",
   "type": "object",
-  "required": [
-    "reviews"
-  ],
   "properties": {
+    "media_type": {
+      "description": "Optional MIME/Media type of the general text added with this schema.\ne.g rationals and revision summary",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MediaType"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "origin": {
-      "description": "Optional base origin of the reviews in this entry. e.g. specific branch or commit from a git repository"
+      "description": "Optional base origin of the reviews in this entry.\ne.g. specific branch or commit from a git repository"
     },
     "product_id": {
-      "description": "Optional product ID to specify the product the reviews are part of. If this field is not set, the ID of the product whose configuration included this schema is used.",
-      "type": [
-        "string",
-        "null"
+      "description": "Optional product ID to specify the product the reviews are part of.\nIf this field is not set, the ID of the product whose configuration included this schema is used.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProductId"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "properties": {
-      "description": "Optional properties related to all reviews in this entry.\n\n**Note:** If a review sets a property key directly, the value set at the review will be taken.",
+      "description": "Optional properties related to all reviews in this entry.\n\n**Note:** If a review sets a property key directly,\nthe value set at the review will be taken.",
       "type": [
         "object",
         "null"
@@ -28,11 +40,11 @@
     "reviews": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/Review"
+        "$ref": "#/$defs/Review"
       }
     },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
@@ -40,60 +52,68 @@
     }
   },
   "additionalProperties": false,
-  "definitions": {
+  "required": [
+    "reviews"
+  ],
+  "$defs": {
+    "MediaType": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
     "OneOrMultRequirementIds": {
       "description": "Variant to allow setting either one or more requirement IDs for manual verification.",
       "anyOf": [
         {
           "description": "Only one requirement is verified by a verification entry.",
-          "type": "string"
+          "$ref": "#/$defs/ReqId"
         },
         {
           "description": "List of requirements that are all verified by one verification entry.",
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/ReqId"
           }
         }
       ]
     },
     "OverrideCoveredLineInfo": {
-      "description": "Code coverage override of one or more lines. [req(\"review.coverage\")]",
+      "description": "Code coverage override of one or more lines.\n[req(\"review.coverage\")]",
       "type": "object",
-      "required": [
-        "comment",
-        "nrs"
-      ],
       "properties": {
-        "comment": {
-          "description": "Mandatory comment explaining the change to the code coverage information.",
-          "type": "string"
-        },
-        "hits": {
-          "description": "The new number of times the set lines are reached during a test run or test case execution. If None, the line is marked to be ignored from line coverage analysis.",
+        "covered": {
+          "description": "Override if the lines were covered during a test run or test case execution.\nIf None, the line is marked to be excluded from line coverage analysis.",
           "type": [
-            "integer",
+            "boolean",
             "null"
-          ],
-          "format": "int64"
+          ]
         },
-        "nrs": {
+        "numbers": {
           "description": "The number of lines affected by this override.",
           "type": "array",
           "items": {
             "type": "integer",
             "format": "int64"
           }
+        },
+        "rational": {
+          "description": "Mandatory comment explaining the change to the code coverage information.",
+          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "numbers",
+        "rational"
+      ]
     },
     "OverrideFileCoverage": {
-      "description": "Code coverage overrides per file. [req(\"review.coverage\")]",
+      "description": "Code coverage overrides per file.\n[req(\"review.coverage\")]",
       "type": "object",
-      "required": [
-        "filepath"
-      ],
       "properties": {
         "filepath": {
           "description": "The file whose coverage data is overridden in a review.",
@@ -101,28 +121,28 @@
         },
         "lines": {
           "description": "The line information in the file that is overridden.",
-          "default": [],
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/OverrideCoveredLineInfo"
+            "$ref": "#/$defs/OverrideCoveredLineInfo"
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "filepath"
+      ]
     },
     "OverrideTestCase": {
-      "description": "Represents a test case state override in a review. [req(\"review.test_case_state\", \"review.coverage\")]",
+      "description": "Represents a test case state override in a review.\n[req(\"review.test_case_state\", \"review.coverage\")]",
       "type": "object",
-      "required": [
-        "name"
-      ],
       "properties": {
         "coverage": {
-          "description": "Overrides the code coverage related to this test case. [req(\"review.coverage\")]",
-          "default": [],
+          "description": "Overrides the code coverage related to this test case.\n[req(\"review.coverage\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/OverrideFileCoverage"
+            "$ref": "#/$defs/OverrideFileCoverage"
           }
         },
         "name": {
@@ -130,10 +150,10 @@
           "type": "string"
         },
         "state": {
-          "description": "Overrides the state of the test case. [req(\"review.test_case_state\")]",
+          "description": "Overrides the state of the test case.\n[req(\"review.test_case_state\")]",
           "anyOf": [
             {
-              "$ref": "#/definitions/OverrideTestCaseState"
+              "$ref": "#/$defs/OverrideTestCaseState"
             },
             {
               "type": "null"
@@ -141,45 +161,40 @@
           ]
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
     },
     "OverrideTestCaseState": {
-      "description": "Represents a test case state override in a review. [req(\"review.test_case_state\")]",
+      "description": "Represents a test case state override in a review.\n[req(\"review.test_case_state\")]",
       "type": "object",
-      "required": [
-        "comment",
-        "new"
-      ],
       "properties": {
-        "comment": {
-          "description": "Mandatory comment explaining why the state is overriden via review.",
-          "type": "string"
-        },
         "new": {
           "description": "The new state that is set with this override.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/TestCaseState"
-            }
-          ]
+          "$ref": "#/$defs/TestCaseState"
+        },
+        "rational": {
+          "description": "Mandatory comment explaining why the state is overriden via review.",
+          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "new",
+        "rational"
+      ]
     },
     "OverrideTestRun": {
-      "description": "Represents review overrides for a specific test run. [req(\"review.test_case_state\", \"review.coverage\")]",
+      "description": "Represents review overrides for a specific test run.\n[req(\"review.test_case_state\", \"review.coverage\")]",
       "type": "object",
-      "required": [
-        "name",
-        "utc_date"
-      ],
       "properties": {
         "coverage": {
-          "description": "List of file coverage overrides. [req(\"review.coverage\")]",
-          "default": [],
+          "description": "List of file coverage overrides.\n[req(\"review.coverage\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/OverrideFileCoverage"
+            "$ref": "#/$defs/OverrideFileCoverage"
           }
         },
         "name": {
@@ -187,55 +202,51 @@
           "type": "string"
         },
         "test_cases": {
-          "description": "List of test case state overrides. [req(\"review.test_case_state\")]",
-          "default": [],
+          "description": "List of test case state overrides.\n[req(\"review.test_case_state\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/OverrideTestCase"
+            "$ref": "#/$defs/OverrideTestCase"
           }
-        },
-        "utc_date": {
-          "description": "The UTC date the test run execution started.",
-          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
     },
     "Review": {
-      "description": "Defines the fields for a review. [req(\"exchange.review\")]",
+      "description": "Defines the fields for a review.\n[req(\"exchange.review\")]",
       "type": "object",
-      "required": [
-        "authors",
-        "name",
-        "utc_date"
-      ],
       "properties": {
         "authors": {
-          "description": "The authors that were part of the review. [req(\"review.authors\")]",
+          "description": "The authors that were part of the review.\n[req(\"review.authors\")]",
           "type": "array",
           "items": {
             "type": "string"
           }
         },
         "description": {
-          "description": "Optional description of the review. [req(\"review.description\")]",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "media_type": {
+          "description": "Optional description of the review.\n[req(\"review.description\")]",
           "type": [
             "string",
             "null"
           ]
         },
         "name": {
-          "description": "The name of the review. [req(\"review.id\")]",
+          "description": "The name of the review.\n[req(\"review.id\")]",
           "type": "string"
         },
         "origin": {
-          "description": "Optional origin of the review. [req(\"review.origin\")]"
+          "description": "Optional origin of the review.\n[req(\"review.origin\")]"
         },
         "properties": {
           "description": "Optional properties related to this review.",
@@ -246,11 +257,11 @@
           "additionalProperties": true
         },
         "requirements": {
-          "description": "List of requirements that are verified in this review. [req(\"review.verify_req\")]",
-          "default": [],
+          "description": "List of requirements that are verified in this review.\n[req(\"review.verify_req\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/VerifiedRequirementGroup"
+            "$ref": "#/$defs/VerifiedRequirementGroup"
           }
         },
         "revisions": {
@@ -260,32 +271,31 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/Revision"
+            "$ref": "#/$defs/Revision"
           }
         },
         "test_run_overrides": {
-          "description": "List of test run overrides added with this review. [req(\"review.test_case_state\", \"review.coverage\")]",
-          "default": [],
+          "description": "List of test run overrides added with this review.\n[req(\"review.test_case_state\", \"review.coverage\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/OverrideTestRun"
+            "$ref": "#/$defs/OverrideTestRun"
           }
         },
         "utc_date": {
-          "description": "The UTC date and time the review was started. [req(\"review.id\")]",
-          "type": "string",
-          "pattern": "(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})(T| )(?<hour>\\d{2}):(?<minute>\\d{2})(?<second>:\\d{2}(?<subsecond>\\.\\d{3})?)?utc(?<utc>(-|+)\\d{2})"
+          "description": "The UTC date and time the review was started.\n\n**Note:** The date must be given adhering to the Temporal ISO 8601 grammar.\nSee: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar\n\nIf no time zone is set, the system one is used as fallback.\n\n[req(\"review.id\")]",
+          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "utc_date",
+        "authors"
+      ]
     },
     "Revision": {
       "type": "object",
-      "required": [
-        "authors",
-        "comment",
-        "nr"
-      ],
       "properties": {
         "authors": {
           "type": "array",
@@ -293,71 +303,64 @@
             "type": "string"
           }
         },
-        "comment": {
-          "type": "string"
-        },
-        "nr": {
+        "number": {
           "type": "integer",
           "format": "int64"
+        },
+        "summary": {
+          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "authors",
+        "summary"
+      ]
     },
     "TestCaseState": {
-      "description": "Possible states a test case may be in. [req(\"testcov.test_case.state\")]",
+      "description": "Possible states a test case may be in.\n[req(\"testcov.test_case.state\")]",
       "oneOf": [
         {
           "description": "Test case failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test case passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test case was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test case is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test case is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         }
       ]
     },
     "VerifiedRequirementGroup": {
-      "description": "Represents a verification entry affecting one or more requirements. [req(\"review.verify_req\")]",
+      "description": "Represents a verification entry affecting one or more requirements.\n[req(\"review.verify_req\")]",
       "type": "object",
-      "required": [
-        "comment",
-        "id"
-      ],
       "properties": {
-        "comment": {
-          "description": "Mandatory comment explaining the manual verification.",
-          "type": "string"
-        },
         "id": {
           "description": "One or more requirement IDs to mark the related requirements as manually verified by a review.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/OneOrMultRequirementIds"
-            }
-          ]
+          "$ref": "#/$defs/OneOrMultRequirementIds"
+        },
+        "rational": {
+          "description": "Mandatory comment explaining the manual verification.",
+          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rational"
+      ]
     }
   }
 }

@@ -1,33 +1,29 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "RequirementsReportSchema",
   "type": "object",
-  "required": [
-    "product",
-    "requirements"
-  ],
   "properties": {
     "product": {
-      "$ref": "#/definitions/ProductMetadata"
+      "$ref": "#/$defs/ProductMetadata"
     },
     "requirements": {
-      "$ref": "#/definitions/RequirementsOverview"
+      "$ref": "#/$defs/RequirementsOverview"
     },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     }
   },
-  "definitions": {
+  "required": [
+    "product",
+    "requirements"
+  ],
+  "$defs": {
     "Aggregated": {
       "type": "object",
-      "required": [
-        "cnt",
-        "percentage"
-      ],
       "properties": {
         "cnt": {
           "type": "integer",
@@ -37,17 +33,21 @@
           "type": "number",
           "format": "double"
         }
-      }
+      },
+      "required": [
+        "cnt",
+        "percentage"
+      ]
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
     },
     "ProductMetadata": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
       "properties": {
         "base": {
-          "description": "Optional baseline of the product. e.g. git branch or commit hash\n\nTODO: map to requirement",
+          "description": "Optional baseline of the product.\ne.g. git branch or commit hash\n\nTODO: map to requirement",
           "type": [
             "string",
             "null"
@@ -62,7 +62,7 @@
         },
         "id": {
           "description": "The product ID.\n\nTODO: map to requirement",
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "license": {
           "description": "Optional license of the product.\n\nTODO: map to requirement",
@@ -89,30 +89,42 @@
             "null"
           ]
         }
-      }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
     },
     "RequirementReference": {
       "type": "object",
-      "required": [
-        "id",
-        "optional",
-        "product_id",
-        "state"
-      ],
       "properties": {
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/ReqId"
+        },
+        "manual": {
+          "type": "boolean"
         },
         "optional": {
           "type": "boolean"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/RequirementState"
+          "$ref": "#/$defs/RequirementState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "id",
+        "state",
+        "optional",
+        "manual"
+      ]
     },
     "RequirementState": {
       "oneOf": [
@@ -125,142 +137,158 @@
             "skipped",
             "deprecated",
             "excluded",
-            "unknown"
+            "unknown",
+            "draft"
           ]
         },
         {
-          "description": "Requirement may be directly or indirectly verified by children, but not all verified conditions have been fulfilled.",
+          "description": "Requirement may be directly or indirectly verified by children,\nbut not all verified conditions have been fulfilled.",
           "type": "string",
-          "enum": [
-            "partially_verified"
-          ]
+          "const": "partially_verified"
         }
       ]
     },
     "RequirementsOverview": {
       "type": "object",
-      "required": [
-        "deprecated",
-        "excluded",
-        "failed",
-        "skipped",
-        "summary",
-        "unverified",
-        "verified"
-      ],
       "properties": {
         "deprecated": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
+          }
+        },
+        "draft": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "excluded": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "failed": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
+          }
+        },
+        "partially_verified": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RequirementReference"
+          }
+        },
+        "satisfied": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "skipped": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "summary": {
-          "$ref": "#/definitions/RequirementsSummary"
+          "$ref": "#/$defs/RequirementsSummary"
         },
-        "unverified": {
+        "unknown": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "verified": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         }
-      }
+      },
+      "required": [
+        "summary",
+        "failed",
+        "skipped",
+        "unknown",
+        "satisfied",
+        "verified",
+        "partially_verified",
+        "excluded",
+        "deprecated",
+        "draft"
+      ]
     },
     "RequirementsSummary": {
       "type": "object",
-      "required": [
-        "deprecated",
-        "excluded",
-        "failed",
-        "mandatory_total",
-        "mandatory_verified",
-        "manuals_total",
-        "manuals_verified",
-        "skipped",
-        "total",
-        "unverified",
-        "verified"
-      ],
       "properties": {
         "deprecated": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
+        },
+        "draft": {
+          "$ref": "#/$defs/Aggregated"
         },
         "excluded": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "failed": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "mandatory_total": {
           "description": "Metric for how many requirements are non-optional.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/Aggregated"
-            }
-          ]
+          "$ref": "#/$defs/Aggregated"
         },
         "mandatory_verified": {
           "description": "Metric for how many non-optional requirements are verified.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/Aggregated"
-            }
-          ]
+          "$ref": "#/$defs/Aggregated"
         },
         "manuals_total": {
           "description": "Metric for how many requirements require manual verification.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/Aggregated"
-            }
-          ]
+          "$ref": "#/$defs/Aggregated"
         },
         "manuals_verified": {
           "description": "Metric for how many requirements requiring manual verification have been verified.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/Aggregated"
-            }
-          ]
+          "$ref": "#/$defs/Aggregated"
+        },
+        "partially_verified": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "satisfied": {
+          "$ref": "#/$defs/Aggregated"
         },
         "skipped": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "total": {
           "type": "integer",
           "format": "int64"
         },
-        "unverified": {
-          "$ref": "#/definitions/Aggregated"
+        "unknown": {
+          "$ref": "#/$defs/Aggregated"
         },
         "verified": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         }
-      }
+      },
+      "required": [
+        "total",
+        "mandatory_total",
+        "mandatory_verified",
+        "manuals_total",
+        "manuals_verified",
+        "verified",
+        "failed",
+        "skipped",
+        "unknown",
+        "satisfied",
+        "partially_verified",
+        "deprecated",
+        "excluded",
+        "draft"
+      ]
     }
   }
 }

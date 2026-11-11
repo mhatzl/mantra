@@ -1,34 +1,38 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ReviewReportSchema",
   "type": "object",
-  "required": [
-    "authors",
-    "name",
-    "product",
-    "state",
-    "utc_date"
-  ],
   "properties": {
     "authors": {
-      "description": "The authors that were part of the review. [req(\"review.authors\")]",
+      "description": "The authors that were part of the review.\n[req(\"review.authors\")]",
       "type": "array",
       "items": {
         "type": "string"
       }
     },
-    "base_origin": true,
-    "description": {
-      "description": "Optional description of the review. [req(\"review.description\")]",
+    "config_origin": true,
+    "config_properties": {
       "type": [
-        "string",
+        "object",
         "null"
+      ],
+      "additionalProperties": true
+    },
+    "description": {
+      "description": "Optional description of the review.\n[req(\"review.description\")]",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FormattableContent"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "ignored_entries": {
       "anyOf": [
         {
-          "$ref": "#/definitions/IgnoredEntries"
+          "$ref": "#/$defs/IgnoredEntries"
         },
         {
           "type": "null"
@@ -36,14 +40,14 @@
       ]
     },
     "name": {
-      "description": "The name of the review. [req(\"review.id\")]",
+      "description": "The name of the review.\n[req(\"review.id\")]",
       "type": "string"
     },
     "origin": {
-      "description": "Optional origin of the review. [req(\"review.origin\")]"
+      "description": "Optional origin of the review.\n[req(\"review.origin\")]"
     },
     "product": {
-      "$ref": "#/definitions/ProductMetadata"
+      "$ref": "#/$defs/ProductMetadata"
     },
     "properties": {
       "description": "Optional properties related to this review.",
@@ -54,13 +58,13 @@
       "additionalProperties": true
     },
     "requirements": {
-      "description": "List of requirements that are verified in this review. [req(\"review.verify_req\")]",
+      "description": "List of requirements that are verified in this review.\n[req(\"review.verify_req\")]",
       "type": [
         "array",
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/VerifiedRequirement"
+        "$ref": "#/$defs/VerifiedRequirement"
       }
     },
     "revisions": {
@@ -70,40 +74,73 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/Revision"
+        "$ref": "#/$defs/ResolvedRevision"
       }
     },
+    "schema_origin": true,
+    "schema_properties": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     },
     "state": {
-      "$ref": "#/definitions/ReviewState"
+      "$ref": "#/$defs/ReviewState"
     },
     "test_run_overrides": {
-      "description": "List of test run overrides added with this review. [req(\"review.test_case_state\", \"review.coverage\")]",
+      "description": "List of test run overrides added with this review.\n[req(\"review.test_case_state\", \"review.coverage\")]",
       "type": [
         "array",
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/ResolvedOverrideTestRun"
+        "$ref": "#/$defs/ResolvedOverrideTestRun"
       }
     },
     "utc_date": {
-      "description": "The UTC date and time the review was started. [req(\"review.id\")]",
+      "description": "The UTC date and time the review was started.\n\n**Note:** The date must be given adhering to the Temporal ISO 8601 grammar.\nSee: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar\n\n[req(\"review.id\")]",
       "type": "string"
     }
   },
-  "definitions": {
+  "required": [
+    "product",
+    "name",
+    "utc_date",
+    "state",
+    "authors"
+  ],
+  "$defs": {
+    "FormattableContent": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "content"
+      ]
+    },
     "IgnoredEntries": {
       "type": "object",
-      "required": [
-        "total"
-      ],
       "properties": {
         "requirements": {
           "type": [
@@ -111,7 +148,7 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/IgnoredManualRequirementVerification"
+            "$ref": "#/$defs/IgnoredManualRequirementVerification"
           }
         },
         "test_case_line_coverage_overrides": {
@@ -120,7 +157,7 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/IgnoredTestCaseLineCoverageOverride"
+            "$ref": "#/$defs/IgnoredTestCaseLineCoverageOverride"
           }
         },
         "test_case_state_overrides": {
@@ -129,7 +166,7 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/IgnoredTestCaseStateOverride"
+            "$ref": "#/$defs/IgnoredTestCaseStateOverride"
           }
         },
         "test_run_line_coverage_overrides": {
@@ -138,44 +175,36 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/IgnoredTestRunLineCoverageOverride"
+            "$ref": "#/$defs/IgnoredTestRunLineCoverageOverride"
           }
         },
         "total": {
           "type": "integer",
           "format": "int64"
         }
-      }
+      },
+      "required": [
+        "total"
+      ]
     },
     "IgnoredManualRequirementVerification": {
       "type": "object",
-      "required": [
-        "comment",
-        "id"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
-        },
         "id": {
+          "$ref": "#/$defs/ReqId"
+        },
+        "rational": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "id",
+        "rational"
+      ]
     },
     "IgnoredTestCaseLineCoverageOverride": {
       "type": "object",
-      "required": [
-        "comment",
-        "cov_filepath",
-        "cov_line",
-        "test_case_name",
-        "test_run_date",
-        "test_run_name"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
-        },
         "cov_filepath": {
           "type": "string"
         },
@@ -183,64 +212,56 @@
           "type": "integer",
           "format": "int64"
         },
-        "hits": {
+        "covered": {
           "type": [
-            "integer",
+            "boolean",
             "null"
-          ],
-          "format": "int64"
+          ]
+        },
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
         },
         "test_case_name": {
-          "type": "string"
-        },
-        "test_run_date": {
           "type": "string"
         },
         "test_run_name": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "test_run_name",
+        "test_case_name",
+        "cov_filepath",
+        "cov_line",
+        "rational"
+      ]
     },
     "IgnoredTestCaseStateOverride": {
       "type": "object",
-      "required": [
-        "comment",
-        "state",
-        "test_case_name",
-        "test_run_date",
-        "test_run_name"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
         },
         "state": {
-          "$ref": "#/definitions/TestCaseState"
+          "$ref": "#/$defs/TestCaseState"
         },
         "test_case_name": {
-          "type": "string"
-        },
-        "test_run_date": {
           "type": "string"
         },
         "test_run_name": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "test_run_name",
+        "test_case_name",
+        "state",
+        "rational"
+      ]
     },
     "IgnoredTestRunLineCoverageOverride": {
       "type": "object",
-      "required": [
-        "comment",
-        "cov_filepath",
-        "cov_line",
-        "test_run_date",
-        "test_run_name"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
-        },
         "cov_filepath": {
           "type": "string"
         },
@@ -248,30 +269,44 @@
           "type": "integer",
           "format": "int64"
         },
-        "hits": {
+        "covered": {
           "type": [
-            "integer",
+            "boolean",
             "null"
-          ],
-          "format": "int64"
+          ]
         },
-        "test_run_date": {
-          "type": "string"
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
         },
         "test_run_name": {
           "type": "string"
         }
+      },
+      "required": [
+        "test_run_name",
+        "cov_filepath",
+        "cov_line",
+        "rational"
+      ]
+    },
+    "MediaType": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
       }
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
     },
     "ProductMetadata": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
       "properties": {
         "base": {
-          "description": "Optional baseline of the product. e.g. git branch or commit hash\n\nTODO: map to requirement",
+          "description": "Optional baseline of the product.\ne.g. git branch or commit hash\n\nTODO: map to requirement",
           "type": [
             "string",
             "null"
@@ -286,7 +321,7 @@
         },
         "id": {
           "description": "The product ID.\n\nTODO: map to requirement",
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "license": {
           "description": "Optional license of the product.\n\nTODO: map to requirement",
@@ -313,30 +348,42 @@
             "null"
           ]
         }
-      }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
     },
     "RequirementReference": {
       "type": "object",
-      "required": [
-        "id",
-        "optional",
-        "product_id",
-        "state"
-      ],
       "properties": {
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/ReqId"
+        },
+        "manual": {
+          "type": "boolean"
         },
         "optional": {
           "type": "boolean"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/RequirementState"
+          "$ref": "#/$defs/RequirementState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "id",
+        "state",
+        "optional",
+        "manual"
+      ]
     },
     "RequirementState": {
       "oneOf": [
@@ -349,54 +396,48 @@
             "skipped",
             "deprecated",
             "excluded",
-            "unknown"
+            "unknown",
+            "draft"
           ]
         },
         {
-          "description": "Requirement may be directly or indirectly verified by children, but not all verified conditions have been fulfilled.",
+          "description": "Requirement may be directly or indirectly verified by children,\nbut not all verified conditions have been fulfilled.",
           "type": "string",
-          "enum": [
-            "partially_verified"
-          ]
+          "const": "partially_verified"
         }
       ]
     },
     "ResolvedOverrideCoveredLineInfo": {
       "type": "object",
-      "required": [
-        "comment",
-        "nr"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
-        },
-        "new_hits": {
+        "covered": {
           "type": [
-            "integer",
+            "boolean",
             "null"
-          ],
-          "format": "int64"
+          ]
         },
         "nr": {
           "type": "integer",
           "format": "int64"
         },
-        "old_hits": {
+        "original_hits": {
           "type": [
             "integer",
             "null"
           ],
           "format": "int64"
+        },
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
         }
-      }
+      },
+      "required": [
+        "nr",
+        "rational"
+      ]
     },
     "ResolvedOverrideFileCoverage": {
       "type": "object",
-      "required": [
-        "filepath",
-        "lines"
-      ],
       "properties": {
         "filepath": {
           "type": "string"
@@ -404,17 +445,18 @@
         "lines": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/ResolvedOverrideCoveredLineInfo"
+            "$ref": "#/$defs/ResolvedOverrideCoveredLineInfo"
           }
         }
-      }
+      },
+      "required": [
+        "filepath",
+        "lines"
+      ]
     },
     "ResolvedOverrideTestCase": {
-      "description": "Represents a test case state override in a review. [req(\"review.test_case_state\", \"review.coverage\")]",
+      "description": "Represents a test case state override in a review.\n[req(\"review.test_case_state\", \"review.coverage\")]",
       "type": "object",
-      "required": [
-        "test_case"
-      ],
       "properties": {
         "coverage": {
           "type": [
@@ -422,13 +464,13 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/ResolvedOverrideFileCoverage"
+            "$ref": "#/$defs/ResolvedOverrideFileCoverage"
           }
         },
         "state": {
           "anyOf": [
             {
-              "$ref": "#/definitions/ResolvedOverrideTestCaseState"
+              "$ref": "#/$defs/ResolvedOverrideTestCaseState"
             },
             {
               "type": "null"
@@ -437,39 +479,35 @@
         },
         "test_case": {
           "description": "Name of the test case whose state and/or related code coverage is overridden in a review.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/TestCaseReference"
-            }
-          ]
+          "$ref": "#/$defs/TestCaseReference"
         }
-      }
+      },
+      "required": [
+        "test_case"
+      ]
     },
     "ResolvedOverrideTestCaseState": {
-      "description": "Represents a test case state override in a review. [req(\"review.test_case_state\")]",
+      "description": "Represents a test case state override in a review.\n[req(\"review.test_case_state\")]",
       "type": "object",
-      "required": [
-        "comment",
-        "new",
-        "old"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
-        },
         "new": {
-          "$ref": "#/definitions/TestCaseState"
+          "$ref": "#/$defs/TestCaseState"
         },
         "old": {
-          "$ref": "#/definitions/TestCaseState"
+          "$ref": "#/$defs/TestCaseState"
+        },
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
         }
-      }
+      },
+      "required": [
+        "old",
+        "new",
+        "rational"
+      ]
     },
     "ResolvedOverrideTestRun": {
       "type": "object",
-      "required": [
-        "test_run"
-      ],
       "properties": {
         "coverage": {
           "type": [
@@ -477,7 +515,7 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/ResolvedOverrideFileCoverage"
+            "$ref": "#/$defs/ResolvedOverrideFileCoverage"
           }
         },
         "test_cases": {
@@ -486,13 +524,40 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/ResolvedOverrideTestCase"
+            "$ref": "#/$defs/ResolvedOverrideTestCase"
           }
         },
         "test_run": {
-          "$ref": "#/definitions/TestRunReference"
+          "$ref": "#/$defs/TestRunReference"
         }
-      }
+      },
+      "required": [
+        "test_run"
+      ]
+    },
+    "ResolvedRevision": {
+      "type": "object",
+      "properties": {
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "number": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "summary": {
+          "$ref": "#/$defs/FormattableContent"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "authors",
+        "summary"
+      ]
     },
     "ReviewState": {
       "type": "string",
@@ -501,112 +566,72 @@
         "valid"
       ]
     },
-    "Revision": {
-      "type": "object",
-      "required": [
-        "authors",
-        "comment",
-        "nr"
-      ],
-      "properties": {
-        "authors": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "comment": {
-          "type": "string"
-        },
-        "nr": {
-          "type": "integer",
-          "format": "int64"
-        }
-      },
-      "additionalProperties": false
-    },
     "TestCaseReference": {
       "type": "object",
-      "required": [
-        "product_id",
-        "state",
-        "test_case_name",
-        "test_run_date",
-        "test_run_name"
-      ],
       "properties": {
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/TestState"
+          "$ref": "#/$defs/TestState"
         },
         "test_case_name": {
-          "type": "string"
-        },
-        "test_run_date": {
           "type": "string"
         },
         "test_run_name": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "test_run_name",
+        "test_case_name",
+        "state"
+      ]
     },
     "TestCaseState": {
-      "description": "Possible states a test case may be in. [req(\"testcov.test_case.state\")]",
+      "description": "Possible states a test case may be in.\n[req(\"testcov.test_case.state\")]",
       "oneOf": [
         {
           "description": "Test case failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test case passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test case was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test case is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test case is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         }
       ]
     },
     "TestRunReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/TestState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/TestState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "TestState": {
       "description": "Possible states a test run or test case may be in.",
@@ -614,54 +639,44 @@
         {
           "description": "Test failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         },
         {
           "description": "Test is obsolete.\n\nObsolete tests must not be considered for coverage analysis.",
           "type": "string",
-          "enum": [
-            "obsolete"
-          ]
+          "const": "obsolete"
         }
       ]
     },
     "VerifiedRequirement": {
       "type": "object",
-      "required": [
-        "comment",
-        "req"
-      ],
       "properties": {
-        "comment": {
-          "type": "string"
+        "rational": {
+          "$ref": "#/$defs/FormattableContent"
         },
         "req": {
-          "$ref": "#/definitions/RequirementReference"
+          "$ref": "#/$defs/RequirementReference"
         }
-      }
+      },
+      "required": [
+        "req",
+        "rational"
+      ]
     }
   }
 }

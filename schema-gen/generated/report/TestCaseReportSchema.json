@@ -1,20 +1,21 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TestCaseReportSchema",
-  "description": "Represents a test case in *mantra*. [req(\"testcov.test_case\")]",
+  "description": "Represents a test case in *mantra*.\n[req(\"testcov.test_case\")]",
   "type": "object",
-  "required": [
-    "name",
-    "product",
-    "state",
-    "test_run"
-  ],
   "properties": {
+    "config_properties": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
     "coverage": {
-      "description": "Optional list of coverage data per file that was collected during the execution of the test case. [req(\"testcov.cov\")]",
+      "description": "Optional list of coverage data per file that was collected during the execution of the test case.\n[req(\"testcov.cov\")]",
       "anyOf": [
         {
-          "$ref": "#/definitions/TestCoverage"
+          "$ref": "#/$defs/TestCoverage"
         },
         {
           "type": "null"
@@ -23,21 +24,29 @@
     },
     "description": {
       "description": "Optional description of the test case.",
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FormattableContent"
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "duration_sec": {
       "description": "Optional duration about how long the test case took.",
-      "default": null,
-      "type": "string"
+      "type": [
+        "number",
+        "null"
+      ],
+      "format": "double",
+      "default": null
     },
     "location": {
-      "description": "Optional location of the test case. [req(\"testcov.test_case.origin\")]",
+      "description": "Optional location of the test case.\n[req(\"testcov.test_case.origin\")]",
       "anyOf": [
         {
-          "$ref": "#/definitions/TestCaseLocation"
+          "$ref": "#/$defs/TestCaseLocation"
         },
         {
           "type": "null"
@@ -51,11 +60,11 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/LogOutput"
+        "$ref": "#/$defs/LogOutput"
       }
     },
     "name": {
-      "description": "The name of the test case. [req(\"testcov.test_case.id\")]",
+      "description": "The name of the test case.\n[req(\"testcov.test_case.id\")]",
       "type": "string"
     },
     "overridden_by": {
@@ -64,14 +73,14 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/ReviewReference"
+        "$ref": "#/$defs/ReviewReference"
       }
     },
     "product": {
-      "$ref": "#/definitions/ProductMetadata"
+      "$ref": "#/$defs/ProductMetadata"
     },
     "properties": {
-      "description": "Optional field to store custom properties per test case. [req(\"testcov.test_case.metadata\")]",
+      "description": "Optional field to store custom properties per test case.\n[req(\"testcov.test_case.metadata\")]",
       "type": [
         "object",
         "null"
@@ -84,26 +93,29 @@
         "null"
       ],
       "items": {
-        "$ref": "#/definitions/TestRelatedRequirement"
+        "$ref": "#/$defs/TestRelatedRequirement"
       }
     },
+    "schema_properties": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     },
     "state": {
-      "description": "State of the test case. [req(\"testcov.test_case.state\")]",
-      "allOf": [
-        {
-          "$ref": "#/definitions/TestState"
-        }
-      ]
+      "description": "State of the test case.\n[req(\"testcov.test_case.state\")]",
+      "$ref": "#/$defs/TestState"
     },
     "state_properties": {
-      "description": "Optional reason for the test case state. [req(\"testcov.test_case.state.reason\")]",
+      "description": "Optional reason for the test case state.\n[req(\"testcov.test_case.state.reason\")]",
       "type": [
         "object",
         "null"
@@ -111,21 +123,23 @@
       "additionalProperties": true
     },
     "test_run": {
-      "$ref": "#/definitions/TestRunReference"
+      "$ref": "#/$defs/TestRunReference"
     },
     "utc_date": {
-      "description": "Optional UTC date the test case execution started.\n\n**Note:** The date must be given in ISO8601 format.",
-      "default": null,
-      "type": "string"
+      "description": "Optional UTC date the test case execution started.\n\n**Note:** The date must be given adhering to the Temporal ISO 8601 grammar.\nSee: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar",
+      "type": "string",
+      "default": null
     }
   },
-  "definitions": {
+  "required": [
+    "product",
+    "test_run",
+    "name",
+    "state"
+  ],
+  "$defs": {
     "Aggregated": {
       "type": "object",
-      "required": [
-        "cnt",
-        "percentage"
-      ],
       "properties": {
         "cnt": {
           "type": "integer",
@@ -135,47 +149,76 @@
           "type": "number",
           "format": "double"
         }
-      }
+      },
+      "required": [
+        "cnt",
+        "percentage"
+      ]
     },
     "CoverageSummary": {
       "type": "object",
-      "required": [
-        "covered",
-        "excluded",
-        "overridden_covered",
-        "overridden_uncovered",
-        "total",
-        "uncovered"
-      ],
       "properties": {
         "covered": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "excluded": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "overridden_covered": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
+        },
+        "overridden_excluded": {
+          "$ref": "#/$defs/Aggregated"
         },
         "overridden_uncovered": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
         },
         "total": {
           "type": "integer",
           "format": "int64"
         },
         "uncovered": {
-          "$ref": "#/definitions/Aggregated"
+          "$ref": "#/$defs/Aggregated"
+        },
+        "unknown": {
+          "$ref": "#/$defs/Aggregated"
         }
-      }
+      },
+      "required": [
+        "total",
+        "covered",
+        "uncovered",
+        "excluded",
+        "overridden_covered",
+        "overridden_uncovered",
+        "overridden_excluded",
+        "unknown"
+      ]
+    },
+    "FormattableContent": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "content"
+      ]
     },
     "LogOutput": {
       "description": "Log output of tests.",
       "type": "object",
-      "required": [
-        "content",
-        "source"
-      ],
       "properties": {
         "content": {
           "description": "The log content that was output.",
@@ -183,14 +226,14 @@
         },
         "source": {
           "description": "The source the log was output to.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/LogSource"
-            }
-          ]
+          "$ref": "#/$defs/LogSource"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "content"
+      ]
     },
     "LogSource": {
       "description": "Source of the log output of tests.",
@@ -200,15 +243,24 @@
         "Stderr"
       ]
     },
+    "MediaType": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
+    },
     "ProductMetadata": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
       "properties": {
         "base": {
-          "description": "Optional baseline of the product. e.g. git branch or commit hash\n\nTODO: map to requirement",
+          "description": "Optional baseline of the product.\ne.g. git branch or commit hash\n\nTODO: map to requirement",
           "type": [
             "string",
             "null"
@@ -223,7 +275,7 @@
         },
         "id": {
           "description": "The product ID.\n\nTODO: map to requirement",
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "license": {
           "description": "Optional license of the product.\n\nTODO: map to requirement",
@@ -250,30 +302,42 @@
             "null"
           ]
         }
-      }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
     },
     "RequirementReference": {
       "type": "object",
-      "required": [
-        "id",
-        "optional",
-        "product_id",
-        "state"
-      ],
       "properties": {
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/ReqId"
+        },
+        "manual": {
+          "type": "boolean"
         },
         "optional": {
           "type": "boolean"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/RequirementState"
+          "$ref": "#/$defs/RequirementState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "id",
+        "state",
+        "optional",
+        "manual"
+      ]
     },
     "RequirementState": {
       "oneOf": [
@@ -286,40 +350,35 @@
             "skipped",
             "deprecated",
             "excluded",
-            "unknown"
+            "unknown",
+            "draft"
           ]
         },
         {
-          "description": "Requirement may be directly or indirectly verified by children, but not all verified conditions have been fulfilled.",
+          "description": "Requirement may be directly or indirectly verified by children,\nbut not all verified conditions have been fulfilled.",
           "type": "string",
-          "enum": [
-            "partially_verified"
-          ]
+          "const": "partially_verified"
         }
       ]
     },
     "ReviewReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/ReviewState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/ReviewState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "ReviewState": {
       "type": "string",
@@ -329,16 +388,11 @@
       ]
     },
     "TestCaseLocation": {
-      "description": "The location of a test case. [req(\"testcov.test_case.origin\")]",
+      "description": "The location of a test case.\n[req(\"testcov.test_case.origin\")]",
       "type": "object",
-      "required": [
-        "file_hash",
-        "filepath",
-        "line"
-      ],
       "properties": {
         "file_hash": {
-          "description": "The hash of the file content at the time the test case was executed. [req(\"changes.track.test_runs\")]",
+          "description": "The hash of the file content at the time the test case was executed.\n[req(\"changes.track.test_runs\")]",
           "type": "string"
         },
         "filepath": {
@@ -351,19 +405,20 @@
           "format": "int64"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "filepath",
+        "file_hash",
+        "line"
+      ]
     },
     "TestCoverage": {
       "type": "object",
-      "required": [
-        "covered_files",
-        "summary"
-      ],
       "properties": {
         "covered_files": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TestCoveredFile"
+            "$ref": "#/$defs/TestCoveredFile"
           }
         },
         "covered_traces": {
@@ -372,30 +427,31 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/TraceReference"
+            "$ref": "#/$defs/TraceReference"
           }
         },
         "summary": {
-          "$ref": "#/definitions/TestCoverageSummary"
+          "$ref": "#/$defs/TestCoverageSummary"
         }
-      }
+      },
+      "required": [
+        "summary",
+        "covered_files"
+      ]
     },
     "TestCoverageSummary": {
       "type": "object",
-      "required": [
-        "lines"
-      ],
       "properties": {
         "lines": {
-          "$ref": "#/definitions/CoverageSummary"
+          "$ref": "#/$defs/CoverageSummary"
         }
-      }
+      },
+      "required": [
+        "lines"
+      ]
     },
     "TestCoveredFile": {
       "type": "object",
-      "required": [
-        "filepath"
-      ],
       "properties": {
         "file_hash": {
           "type": [
@@ -409,22 +465,25 @@
             "type": "string"
           }
         }
-      }
+      },
+      "required": [
+        "filepath"
+      ]
     },
     "TestRelatedRequirement": {
       "type": "object",
-      "required": [
-        "kind",
-        "req"
-      ],
       "properties": {
         "kind": {
-          "$ref": "#/definitions/TestRelatedRequirementKind"
+          "$ref": "#/$defs/TestRelatedRequirementKind"
         },
         "req": {
-          "$ref": "#/definitions/RequirementReference"
+          "$ref": "#/$defs/RequirementReference"
         }
-      }
+      },
+      "required": [
+        "req",
+        "kind"
+      ]
     },
     "TestRelatedRequirementKind": {
       "oneOf": [
@@ -436,43 +495,39 @@
         },
         {
           "type": "object",
-          "required": [
-            "traced"
-          ],
           "properties": {
             "traced": {
               "type": "array",
               "items": {
-                "$ref": "#/definitions/TraceReference"
+                "$ref": "#/$defs/TraceReference"
               }
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "required": [
+            "traced"
+          ]
         }
       ]
     },
     "TestRunReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/TestState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/TestState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "TestState": {
       "description": "Possible states a test run or test case may be in.",
@@ -480,96 +535,76 @@
         {
           "description": "Test failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         },
         {
           "description": "Test is obsolete.\n\nObsolete tests must not be considered for coverage analysis.",
           "type": "string",
-          "enum": [
-            "obsolete"
-          ]
+          "const": "obsolete"
         }
       ]
     },
     "TraceKind": {
-      "description": "The trace kind. [req(\"trace.kind\")]",
+      "description": "The trace kind.\n[req(\"trace.kind\")]",
       "oneOf": [
         {
           "description": "Trace links to an artifact that provides clarification for a requirement.",
           "type": "string",
-          "enum": [
-            "clarifies"
-          ]
+          "const": "clarifies"
         },
         {
           "description": "Trace links to an artifact that satisfies a requirement.",
           "type": "string",
-          "enum": [
-            "satisfies"
-          ]
+          "const": "satisfies"
         },
         {
           "description": "Trace links to an artifact that verifies a requirement.",
           "type": "string",
-          "enum": [
-            "verifies"
-          ]
+          "const": "verifies"
         },
         {
           "description": "Trace link that provides no additional information.",
           "type": "string",
-          "enum": [
-            "links"
-          ]
+          "const": "links"
         }
       ]
     },
     "TraceReference": {
       "type": "object",
-      "required": [
-        "file_hash",
-        "filepath",
-        "kind",
-        "line"
-      ],
       "properties": {
-        "file_hash": {
-          "type": "string"
-        },
-        "filepath": {
-          "type": "string"
-        },
         "kind": {
-          "$ref": "#/definitions/TraceKind"
+          "$ref": "#/$defs/TraceKind"
         },
         "line": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "format": "int64"
+        },
+        "path": {
+          "type": "string"
         }
-      }
+      },
+      "required": [
+        "path",
+        "kind"
+      ]
     }
   }
 }
