@@ -28,7 +28,7 @@ tokio-stream = "0.1.18"
 clap = { version = "4.5.4", features = ["derive", "env"] }
 toml = { version = "0.8.13", features = ["parse"] }
 ignore = "0.4.25"
-minijinja = "2.19.0"
+minijinja = { version = "2.19.0", features = ["json"] }
 encoding_rs_io = "0.1.7"
 covcon = "0.3.0"
 quick-junit = "0.5.2"

@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            select distinct dt.filepath, dt.file_hash, dt.line, t.kind\n            from TracesCoveredByTestRuns tr, DirectProductReqTraces dt, Traces t\n            where tr.product_id = $1 and dt.product_id = $1\n            and dt.req_id = $2\n            and tr.test_run_name = $3\n            and dt.file_hash = t.file_hash\n            and dt.line = t.line\n            ",
+  "query": "\n            select distinct dt.filepath, dt.file_hash, dt.line as \"line!\", t.kind\n            from TracesCoveredByTestRuns tr, DirectProductReqTraces dt, Traces t\n            where tr.product_id = $1 and dt.product_id = $1\n            and dt.req_id = $2\n            and tr.test_run_name = $3\n            and tr.filepath = dt.filepath\n            and tr.file_hash = dt.file_hash\n            and tr.traced_line = dt.line\n            and dt.file_hash = t.file_hash\n            and dt.line = t.line\n            ",
   "describe": {
     "columns": [
       {
@@ -26,7 +26,7 @@
         }
       },
       {
-        "name": "line",
+        "name": "line!",
         "ordinal": 2,
         "type_info": "Integer",
         "origin": {
@@ -54,9 +54,9 @@
     "nullable": [
       false,
       false,
-      false,
+      null,
       false
     ]
   },
-  "hash": "9667cd408487b7fe2f6c27d8cc0b3cc1d29351c65b43173e90d1cef5a0a8fc5f"
+  "hash": "c2425ae6afadfaf975b2f0c4510441cdfac503a20fb1bb071c1dc921a558d86f"
 }

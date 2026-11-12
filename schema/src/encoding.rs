@@ -9,14 +9,16 @@ pub(crate) enum TargetEncoding {
 }
 
 pub(crate) fn encode(content: &str, target: TargetEncoding) -> String {
-    let encoded = urlencoding::encode(content);
+    // Allow characters in OS version for better readability.
+    let os_encoded = urlencoding::encode(content)
+        .replace("%20", " ")
+        .replace("%40", "@");
 
     if target == TargetEncoding::Os {
-        // Allow characters in OS version for better readability
-        let encoded = encoded.replace("%20", " ");
-        encoded.replace("%40", "@")
+        os_encoded
     } else {
-        encoded.to_string()
+        // Need to escape a second time to fix the OS relaxed replacements
+        urlencoding::encode(&os_encoded).into_owned()
     }
 }
 

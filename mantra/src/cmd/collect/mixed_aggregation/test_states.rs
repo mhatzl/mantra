@@ -379,14 +379,15 @@ impl<'db> Collection<'db> {
                 cov_filepath,
                 cov_file_hash,
                 cov_line,
+                -- combines actual coverage with review overrides
                 case
                     -- covered line in at least one test wins
-                    when count(*) filter (where cov_state = $2) > 0 then $2
+                    when count(*) filter (where cov_state = $2 or cov_state = $7) > 0 then $2
                     -- excluded is next, because it must have been set explicitly.
                     -- either via annotation or review
-                    when count(*) filter (where cov_state = $3) > 0 then $3
+                    when count(*) filter (where cov_state = $3 or cov_state = $8) > 0 then $3
                     -- uncovered is next, because it leaves actual code that was not covered or excluded
-                    when count(*) filter (where cov_state = $4) > 0 then $4
+                    when count(*) filter (where cov_state = $4 or cov_state = $6) > 0 then $4
                     -- anything else is unknown
                     else $5
                 end as cov_state
@@ -408,6 +409,9 @@ impl<'db> Collection<'db> {
             excluded_state,
             uncovered_state,
             unknown_state,
+            overridden_uncovered_state,
+            overridden_covered_state,
+            overridden_excluded_state,
         )
         .execute(self.connection_mut())
         .await

@@ -227,13 +227,13 @@ async fn generate_overall_test_coverage<'db>(
         .fetch_optional(transaction.as_mut())
         .await?;
 
-        let lines: Vec<ResolvedLineCoverage> = lines_map.into_values().collect();
-
         // intentionally left "total = 0", because the total number of coverable lines
         // is taken from CoverableLinesPerFilepath
+        //
+        // Otherwise, `add()` below would wrongfully increase the total count.
         let mut lines_summary = CoverageSummary::default();
 
-        for line in &lines {
+        for line in lines_map.into_values() {
             match line.state {
                 ResolvedCoverageState::Covered => lines_summary.covered.cnt += 1,
                 ResolvedCoverageState::Excluded => lines_summary.excluded.cnt += 1,
@@ -251,7 +251,6 @@ async fn generate_overall_test_coverage<'db>(
             }
         }
 
-        // intentionally not updated line summary percentages here, because "total = 0"
         test_summary.lines.add(&lines_summary);
 
         covered_files.push(TestCoveredFile {

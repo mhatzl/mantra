@@ -404,10 +404,14 @@ pub(super) async fn requirement_child_references<'db>(
             r.product_id,
             r.id,
             rs.state,
-            exists (
-                select req_id
-                from OptionalRequirements o
-                where o.product_id = $1 and o.req_id = rs.req_id
+            (
+                -- optional may also be set for the specific parent-child relation
+                rh.optional
+                or exists (
+                    select req_id
+                    from OptionalRequirements o
+                    where o.product_id = $1 and o.req_id = rs.req_id
+                )
             ) as "optional!:bool",
             exists (
                 select req_id
@@ -454,10 +458,15 @@ pub(super) async fn requirement_parent_references<'db>(
             r.product_id,
             r.id,
             rs.state,
-            exists (
-                select req_id
-                from OptionalRequirements o
-                where o.product_id = $1 and o.req_id = rs.req_id
+            (
+                -- optional may also be set for the specific parent-child relation
+                -- in this case the current requirement is an optional child
+                rh.optional
+                or exists (
+                    select req_id
+                    from OptionalRequirements o
+                    where o.product_id = $1 and o.req_id = rs.req_id
+                )
             ) as "optional!:bool",
             exists (
                 select req_id
@@ -593,15 +602,18 @@ async fn coverage_by_test_runs<'db>(
 
     for test_run in test_run_references {
         let covered_traces: Vec<_> = sqlx::query!(
-            "
-            select distinct dt.filepath, dt.file_hash, dt.line, t.kind
+            r#"
+            select distinct dt.filepath, dt.file_hash, dt.line as "line!", t.kind
             from TracesCoveredByTestRuns tr, DirectProductReqTraces dt, Traces t
             where tr.product_id = $1 and dt.product_id = $1
             and dt.req_id = $2
             and tr.test_run_name = $3
+            and tr.filepath = dt.filepath
+            and tr.file_hash = dt.file_hash
+            and tr.traced_line = dt.line
             and dt.file_hash = t.file_hash
             and dt.line = t.line
-            ",
+            "#,
             product_id,
             req_id,
             test_run.name,
@@ -664,16 +676,19 @@ async fn coverage_by_test_cases<'db>(
 
     for test_case in test_case_references {
         let covered_traces: Vec<_> = sqlx::query!(
-            "
-            select distinct dt.filepath, dt.file_hash, dt.line, t.kind
+            r#"
+            select distinct dt.filepath, dt.file_hash, dt.line as "line!", t.kind
             from TracesCoveredByTestCases tc, DirectProductReqTraces dt, Traces t
             where tc.product_id = $1 and dt.product_id = $1
             and dt.req_id = $2
             and tc.test_run_name = $3
             and tc.test_case_name = $4
+            and tc.filepath = dt.filepath
+            and tc.file_hash = dt.file_hash
+            and tc.traced_line = dt.line
             and dt.file_hash = t.file_hash
             and dt.line = t.line
-            ",
+            "#,
             test_case.product_id,
             req_id,
             test_case.test_run_name,
