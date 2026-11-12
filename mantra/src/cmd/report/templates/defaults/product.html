@@ -1,196 +1,130 @@
-{% extends "base-layout.html" %} {% block content %}
-<h1>Metadata</h1>
-<ul>
-    <li><strong>ID:</strong> {{ schema.id }}</li>
-    <li><strong>Name:</strong> {{ schema.name }}</li>
-    <li>
-        <strong>Base:</strong> {%if schema.base %}{{ schema.base }}{% else %}-{%
-        endif %}
-    </li>
-    <li>
-        <strong>Version:</strong> {%if schema.version %}{{ schema.version }}{%
-        else %}-{% endif %}
-    </li>
-    <li>
-        <strong>Homepage:</strong> {%if schema.homepage %}{{ schema.homepage
-        }}{% else %}-{% endif %}
-    </li>
-    <li>
-        <strong>Repository:</strong> {%if schema.repository %}{{
-        schema.repository }}{% else %}-{% endif %}
-    </li>
-    <li>
-        <strong>License:</strong> {%if schema.license %}{{ schema.license }}{%
-        else %}-{% endif %}
-    </li>
-    <li><strong>Collected at:</strong> {{ schema.last_collected_date }}</li>
-</ul>
-<h1>Summary</h1>
-<ul>
-    <li>
-        <strong>Requirements</strong>
-        <ul>
-            <li>
-                <strong>Total:</strong> {{ schema.summary.requirements.total }}
-            </li>
-            <li>
-                <strong>Deprecated:</strong> {{
-                schema.summary.requirements.deprecated.cnt }} ({{
-                schema.summary.requirements.deprecated.percentage | round(2)
-                }}%)
-            </li>
-            <li>
-                <strong>Excluded:</strong> {{
-                schema.summary.requirements.excluded.cnt }} ({{
-                schema.summary.requirements.excluded.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Verified:</strong> {{
-                schema.summary.requirements.verified.cnt }} ({{
-                schema.summary.requirements.verified.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Failed:</strong> {{
-                schema.summary.requirements.failed.cnt }} ({{
-                schema.summary.requirements.failed.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Skipped:</strong> {{
-                schema.summary.requirements.skipped.cnt }} ({{
-                schema.summary.requirements.skipped.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Unverified:</strong> {{
-                schema.summary.requirements.unverified.cnt }} ({{
-                schema.summary.requirements.unverified.percentage | round(2)
-                }}%)
-            </li>
-            <li>
-                <strong>Mandatory:</strong> {{
-                schema.summary.requirements.mandatory_total.cnt }} ({{
-                schema.summary.requirements.mandatory_total.percentage |
-                round(2) }}%)
-            </li>
-            <li>
-                <strong>Mandatory Verified:</strong> {{
-                schema.summary.requirements.mandatory_verified.cnt }} ({{
-                schema.summary.requirements.mandatory_verified.percentage |
-                round(2) }}%)
-            </li>
-            <li>
-                <strong>Manual:</strong> {{
-                schema.summary.requirements.manuals_total.cnt }} ({{
-                schema.summary.requirements.manuals_total.percentage | round(2)
-                }}%)
-            </li>
-            <li>
-                <strong>Manuals Verified:</strong> {{
-                schema.summary.requirements.manuals_verified.cnt }} ({{
-                schema.summary.requirements.manuals_verified.percentage |
-                round(2) }}%)
-            </li>
-        </ul>
-    </li>
-    <li>
-        <strong>Test Cases</strong>
-        <ul>
-            <li>
-                <strong>Total:</strong> {{ schema.summary.test_cases.total }}
-            </li>
-            <li>
-                <strong>Passed:</strong> {{ schema.summary.test_cases.passed.cnt
-                }} ({{ schema.summary.test_cases.passed.percentage | round(2)
-                }}%)
-            </li>
-            <li>
-                <strong>Failed:</strong> {{ schema.summary.test_cases.failed.cnt
-                }} ({{ schema.summary.test_cases.failed.percentage | round(2)
-                }}%)
-            </li>
-            <li>
-                <strong>Skipped:</strong> {{
-                schema.summary.test_cases.skipped.cnt }} ({{
-                schema.summary.test_cases.skipped.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Unknown:</strong> {{
-                schema.summary.test_cases.unknown.cnt }} ({{
-                schema.summary.test_cases.unknown.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Obsolete:</strong> {{
-                schema.summary.test_cases.obsolete.cnt }} ({{
-                schema.summary.test_cases.obsolete.percentage | round(2) }}%)
-            </li>
-        </ul>
-    </li>
-    <li>
-        <strong>Reviews</strong>
-        <ul>
-            <li><strong>Total:</strong> {{ schema.summary.reviews.total }}</li>
-            <li>
-                <strong>Valid:</strong> {{ schema.summary.reviews.valid.cnt }}
-                ({{ schema.summary.reviews.valid.percentage | round(2) }}%)
-            </li>
-            <li>
-                <strong>Obsolete:</strong> {{
-                schema.summary.reviews.obsolete.cnt }} ({{
-                schema.summary.reviews.obsolete.percentage | round(2) }}%)
-            </li>
-        </ul>
-    </li>
-</ul>
+{% extends "base-layout.html" %}
 
-<h1>Description</h1>
-{% if schema.description %} {{ schema.description }} {% else %} No description
-set for this product. {% endif %}
+{% from "base-style.html" import requirements_summary, tests_summary, reviews_summary, coverage_summary, formattable, properties_details, req_link, test_run_link, review_link %}
 
-<h1>Root Requirements</h1>
-<ul>
-    {% for req in schema.root_requirements %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
-<p>
-    See
-    <a
-        href="{{ path_to_root }}/{{ product_url_path(schema.id) }}/requirements.html"
-        >all requirements</a
-    >.
-</p>
+{% block title %}{{ schema.name }}{% endblock %}
 
-<h1>Root Test Runs</h1>
-<ul>
-    {% for test_run in schema.root_test_runs %}
-    <li>
-        <a href="{{ path_to_root }}/{{ test_run_url_path(test_run) }}.html"
-            >{{ test_run.utc_date }} {{ test_run.name }}</a
-        >
-    </li>
-    {% endfor %}
-</ul>
-<p>
-    See
-    <a
-        href="{{ path_to_root }}/{{ product_url_path(schema.id) }}/test-runs.html"
-        >all test runs</a
-    >.
-</p>
+{% block content %}
+<header class="page-header">
+    <h1>{{ schema.name }}</h1>
+    <p class="muted">Product {{ schema.id }}</p>
+</header>
 
-<h1>Reviews</h1>
-<ul>
-    {% for review in schema.reviews %}
-    <li>
-        <a href="{{ path_to_root }}/{{ review_url_path(review) }}.html"
-            >{{ review.utc_date }} {{ review.name }}</a
-        >
-    </li>
-    {% endfor %}
-</ul>
+<section class="section">
+    <h2>Metadata</h2>
+    <dl class="kv-grid">
+        <dt>ID</dt>
+        <dd>{{ schema.id }}</dd>
+        <dt>Name</dt>
+        <dd>{{ schema.name }}</dd>
+        <dt>Base</dt>
+        <dd>{{ schema.base if schema.base else "-" }}</dd>
+        <dt>Version</dt>
+        <dd>{{ schema.version if schema.version else "-" }}</dd>
+        <dt>Homepage</dt>
+        <dd>
+            {% if schema.homepage %}
+            <a href="{{ schema.homepage }}" rel="noopener noreferrer"
+                >{{ schema.homepage }}</a
+            >
+            {% else %}-{% endif %}
+        </dd>
+        <dt>Repository</dt>
+        <dd>
+            {% if schema.repository %}
+            <a href="{{ schema.repository }}" rel="noopener noreferrer"
+                >{{ schema.repository }}</a
+            >
+            {% else %}-{% endif %}
+        </dd>
+        <dt>License</dt>
+        <dd>{{ schema.license if schema.license else "-" }}</dd>
+        <dt>Last collected</dt>
+        <dd>{{ formatted_datetime_in_system_timezone(schema.last_collected_date) }}</dd>
+    </dl>
+    {{ properties_details(schema.properties) }}
+</section>
+
+<section class="section">
+    <h2>Summary</h2>
+    <h3 class="section-title">Requirements</h3>
+    {{ requirements_summary(schema.summary.requirements) }}
+    <h3 class="section-title">Coverage</h3>
+    {{ coverage_summary(schema.summary.coverage.lines) }}
+    <h3 class="section-title">Test Cases</h3>
+    {{ tests_summary(schema.summary.test_cases) }}
+    <h3 class="section-title">Reviews</h3>
+    {{ reviews_summary(schema.summary.reviews) }}
+</section>
+
+<section class="section">
+    <h2>Description</h2>
+    {{ formattable(schema.description, "No description set for this product.") }}
+</section>
+
+<section class="section">
+    <h2>
+        Root Requirements
+        <span class="count">{{ schema.root_requirements | length }}</span>
+    </h2>
+    {% if schema.root_requirements %}
+    <ul class="link-list">
+        {% for req in schema.root_requirements %}
+        <li>{{ req_link(req, path_to_root, schema.id) }}</li>
+        {% endfor %}
+    </ul>
+    <p class="muted">
+        See
+        <a
+            href="{{ path_to_root }}/{{ product_url_path(schema.id) }}/requirements.html"
+            >all requirements</a
+        >.
+    </p>
+    {% else %}
+    <p class="muted">No requirements collected for this product.</p>
+    {% endif %}
+</section>
+
+<section class="section">
+    <h2>
+        Root Test Runs
+        <span class="count">{{ schema.root_test_runs | length }}</span>
+    </h2>
+    {% if schema.root_test_runs %}
+    <ul class="link-list">
+        {% for run in schema.root_test_runs %}
+        <li>{{ test_run_link(run, path_to_root) }}</li>
+        {% endfor %}
+    </ul>
+    <p class="muted">
+        See
+        <a
+            href="{{ path_to_root }}/{{ product_url_path(schema.id) }}/test-runs.html"
+            >all test runs</a
+        >.
+    </p>
+    {% else %}
+    <p class="muted">No test runs collected for this product.</p>
+    {% endif %}
+</section>
+
+<section class="section">
+    <h2>Reviews <span class="count">{{ schema.reviews | length }}</span></h2>
+    {% if schema.reviews %}
+    <ul class="link-list">
+        {% for review in schema.reviews %}
+        <li>{{ review_link(review, path_to_root) }}</li>
+        {% endfor %}
+    </ul>
+    <p class="muted">
+        See
+        <a
+            href="{{ path_to_root }}/{{ product_url_path(schema.id) }}/reviews.html"
+            >all reviews</a
+        >.
+    </p>
+    {% else %}
+    <p class="muted">No reviews collected for this product.</p>
+    {% endif %}
+</section>
 {% endblock %}

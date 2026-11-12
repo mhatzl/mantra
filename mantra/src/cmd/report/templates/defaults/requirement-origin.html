@@ -1,14 +1,42 @@
-<!-- 
- The 'origin_listitem' is used in 'requirements.html' to add an Origin list entry.
- Overwrite this macro if you have a custom origin but want to keep the default requirement page template.
+<!--
+ The 'origin_listitem' macro is used in 'requirement.html' to display the origin of a requirement.
+ Overwrite this macro if you have a custom origin, but want to keep the default requirement page template.
+
+ **Note:** The macro expects the following parameters:
+ - `product`: metadata of the product the requirement belongs to.
+   May be used to create links to the repository of the product.
+ - `schema_origin`: optional origin of the schema the requirement was defined with.
+ - `origin`: optional origin of the requirement itself.
+
+ The macro emits a `<dt>`/`<dd>` pair for use inside a `<dl>`.
 -->
-{% macro origin_listitem(product, base_origin, origin) -%}
-{% if base_origin.file and origin.line %}
-<li><strong>Origin:</strong> {% if product.repository and product.base %}
-    <a href="{{ product.repository }}/blob/{{ product.base }}/{{ base_origin.file}}#L{{ origin.line
-            }}">{{ base_origin.file}}#L{{ origin.line
-        }}</a>{% else %}{{ base_origin.file}}#L{{ origin.line
-    }}{% endif %}
-</li>
-{% endif %}
+{% macro origin_listitem(product, schema_origin, origin) -%}
+{%- if schema_origin or origin -%}
+<dt>Origin</dt>
+<dd>
+    {%- if schema_origin and schema_origin.file -%}
+        {%- if origin and origin.line -%}
+            {%- if product.repository and product.base -%}
+                <a href="{{ product.repository }}/blob/{{ product.base }}/{{ schema_origin.file }}#L{{ origin.line }}"
+                    >{{ schema_origin.file }}#L{{ origin.line }}</a
+                >
+            {%- else -%}
+                {{ schema_origin.file }}#L{{ origin.line }}
+            {%- endif -%}
+        {%- else -%}
+            {%- if product.repository and product.base -%}
+                <a href="{{ product.repository }}/blob/{{ product.base }}/{{ schema_origin.file }}"
+                    >{{ schema_origin.file }}</a
+                >
+            {%- else -%}
+                {{ schema_origin.file }}
+            {%- endif -%}
+        {%- endif -%}
+    {%- elif origin -%}
+        <code>{{ origin | tojson }}</code>
+    {%- else -%}
+        <code>{{ schema_origin | tojson }}</code>
+    {%- endif -%}
+</dd>
+{%- endif -%}
 {%- endmacro %}

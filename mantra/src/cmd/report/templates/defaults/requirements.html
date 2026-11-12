@@ -1,130 +1,46 @@
-{% extends "base-layout.html" %} {% block content %}
-<h1>Summary</h1>
-<ul>
-    <li><strong>Total:</strong> {{ schema.requirements.summary.total }}</li>
-    <li>
-        <strong>Deprecated:</strong> {{
-        schema.requirements.summary.deprecated.cnt }} ({{
-        schema.requirements.summary.deprecated.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Excluded:</strong> {{ schema.requirements.summary.excluded.cnt
-        }} ({{ schema.requirements.summary.excluded.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Verified:</strong> {{ schema.requirements.summary.verified.cnt
-        }} ({{ schema.requirements.summary.verified.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Failed:</strong> {{ schema.requirements.summary.failed.cnt }}
-        ({{ schema.requirements.summary.failed.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Skipped:</strong> {{ schema.requirements.summary.skipped.cnt }}
-        ({{ schema.requirements.summary.skipped.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Unverified:</strong> {{
-        schema.requirements.summary.unverified.cnt }} ({{
-        schema.requirements.summary.unverified.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Mandatory:</strong> {{
-        schema.requirements.summary.mandatory_total.cnt }} ({{
-        schema.requirements.summary.mandatory_total.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Mandatory Verified:</strong> {{
-        schema.requirements.summary.mandatory_verified.cnt }} ({{
-        schema.requirements.summary.mandatory_verified.percentage | round(2)
-        }}%)
-    </li>
-    <li>
-        <strong>Manual:</strong> {{
-        schema.requirements.summary.manuals_total.cnt }} ({{
-        schema.requirements.summary.manuals_total.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Manuals Verified:</strong> {{
-        schema.requirements.summary.manuals_verified.cnt }} ({{
-        schema.requirements.summary.manuals_verified.percentage | round(2) }}%)
-    </li>
-</ul>
-<h1>Deprecated Requirements</h1>
-<ul>
-    {% for req in schema.requirements.deprecated %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+{% extends "base-layout.html" %}
 
-<h1>Excluded Requirements</h1>
-<ul>
-    {% for req in schema.requirements.excluded %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+{% from "base-style.html" import requirements_summary, req_state_section %}
 
-<h1>Failed Requirements</h1>
-<ul>
-    {% for req in schema.requirements.failed %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+{% block title %}Requirements{% endblock %}
 
-<h1>Skipped Requirements</h1>
-<ul>
-    {% for req in schema.requirements.skipped %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+{% block content %}
+<header class="page-header">
+    <h1>Requirements</h1>
+    <p class="muted">Requirements of product {{ schema.product.id }}.</p>
+</header>
 
-<h1>Unverified Requirements</h1>
-<ul>
-    {% for req in schema.requirements.unverified %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+<section class="section">
+    <h2>Summary</h2>
+    {{ requirements_summary(schema.requirements.summary) }}
+</section>
 
-<h1>Verified Requirements</h1>
-<ul>
-    {% for req in schema.requirements.verified %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-            >{{ req.id }}</a
-        ><span class="state-badge state-{{ req.state }}">{{ req.state }}</span
-        >{% if req.optional %}<span class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+{{ req_state_section("Failed", schema.requirements.failed, path_to_root, schema.product.id) }}
+{{
+    req_state_section(
+        "Partially Verified",
+        schema.requirements.partially_verified,
+        path_to_root,
+        schema.product.id
+    )
+}}
+{{
+    req_state_section(
+        "Satisfied", schema.requirements.satisfied, path_to_root, schema.product.id
+    )
+}}
+{{ req_state_section("Skipped", schema.requirements.skipped, path_to_root, schema.product.id) }}
+{{ req_state_section("Unknown", schema.requirements.unknown, path_to_root, schema.product.id) }}
+{{ req_state_section("Draft", schema.requirements.draft, path_to_root, schema.product.id) }}
+{{ req_state_section("Verified", schema.requirements.verified, path_to_root, schema.product.id) }}
+{{
+    req_state_section(
+        "Deprecated", schema.requirements.deprecated, path_to_root, schema.product.id
+    )
+}}
+{{
+    req_state_section(
+        "Excluded", schema.requirements.excluded, path_to_root, schema.product.id
+    )
+}}
 {% endblock %}

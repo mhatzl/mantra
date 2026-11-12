@@ -1,40 +1,45 @@
-{% extends "base-layout.html" %} {% block content %}
-<h1>Summary</h1>
-<ul>
-    <li><strong>Total:</strong> {{ schema.reviews.summary.total }}</li>
-    <li>
-        <strong>Obsolete:</strong> {{ schema.reviews.summary.obsolete.cnt }} ({{
-        schema.reviews.summary.obsolete.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Valid:</strong> {{ schema.reviews.summary.valid.cnt }} ({{
-        schema.reviews.summary.valid.percentage | round(2) }}%)
-    </li>
-</ul>
+{% extends "base-layout.html" %}
 
-<h1>Obsolete Reviews</h1>
-<ul>
-    {% for review in schema.reviews.obsolete %}
-    <li>
-        <a href="{{ path_to_root }}/{{ review_url_path(review) }}.html"
-            >{{ review.name }}</a
-        ><span class="state-badge state-{{ review.state }}"
-            >{{ review.state }}</span
-        >
-    </li>
-    {% endfor %}
-</ul>
+{% from "base-style.html" import reviews_summary, review_link %}
 
-<h1>Valid Reviews</h1>
-<ul>
-    {% for review in schema.reviews.valid %}
-    <li>
-        <a href="{{ path_to_root }}/{{ review_url_path(review) }}.html"
-            >{{ review.name }}</a
-        ><span class="state-badge state-{{ review.state }}"
-            >{{ review.state }}</span
-        >
-    </li>
-    {% endfor %}
-</ul>
+{% block title %}Reviews{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <h1>Reviews</h1>
+    <p class="muted">Reviews of product {{ schema.product.id }}.</p>
+</header>
+
+<section class="section">
+    <h2>Summary</h2>
+    {{ reviews_summary(schema.reviews.summary) }}
+</section>
+
+<section class="section">
+    <h2>Valid <span class="count">{{ schema.reviews.valid | length }}</span></h2>
+    {% if schema.reviews.valid %}
+    <ul class="link-list">
+        {% for review in schema.reviews.valid %}
+        <li>{{ review_link(review, path_to_root) }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">None.</p>
+    {% endif %}
+</section>
+
+<section class="section">
+    <h2>
+        Obsolete <span class="count">{{ schema.reviews.obsolete | length }}</span>
+    </h2>
+    {% if schema.reviews.obsolete %}
+    <ul class="link-list">
+        {% for review in schema.reviews.obsolete %}
+        <li>{{ review_link(review, path_to_root) }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">None.</p>
+    {% endif %}
+</section>
 {% endblock %}
