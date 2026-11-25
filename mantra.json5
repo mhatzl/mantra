@@ -11,6 +11,10 @@
             base: "main",
             requirements: [
                 {
+                    path: "docs/requirements/",
+                    source: "markup",
+                },
+                {
                     path: "test-content/reqs/",
                     source: "schema",
                 },
