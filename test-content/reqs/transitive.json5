@@ -86,7 +86,7 @@
         title: "Low level requirement",
         origin: "JSON schema",
     },{
-        id: "hl-2.ml-1.low-lvl-1.unverified-opt",
+        id: "hl-2.ml-1.low-lvl-1.unknown-opt",
         title: "Low level requirement",
         origin: "JSON schema",
         optional: true,
@@ -158,7 +158,7 @@
         origin: "JSON schema",
         optional: true
     },{
-        id: "hl-2.ml-2.low-lvl-1.unverified",
+        id: "hl-2.ml-2.low-lvl-1.unknown",
         title: "Low level requirement",
         origin: "JSON schema",
     },{

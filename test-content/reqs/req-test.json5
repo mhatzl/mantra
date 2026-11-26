@@ -37,6 +37,6 @@
         id: "depr-sub-req",
         title: "indirect deprecated requirement",
         origin: "JSON schema",
-        parents: [{ id: "depr-req" }, { id: "req-2" }],
+        parents: ["depr-req"],
     }]
 }

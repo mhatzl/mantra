@@ -59,8 +59,8 @@
                 // fails, because traced in failed test
                 "direct_verify_test.traced.failed",
                 "manual_req.test_verified.verified",
-                // not mentioned in review => unverified
-                "manual_req.test_verified.unverified"
+                // not mentioned in review => partially-verified
+                "manual_req.test_verified.partially-verified"
             ]
         },{
             name: "failed-directly-verifies",

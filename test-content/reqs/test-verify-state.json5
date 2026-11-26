@@ -12,8 +12,8 @@
         title: "Failed State",
         origin: "JSON schema",
     },{
-        id: "no_satisfy_but_verify.unverified",
-        title: "Unverified State",
+        id: "no_satisfy_but_verify.unknown",
+        title: "Unknown State",
         origin: "JSON schema",
     },{
         id: "satisfy_and_verify",
@@ -28,24 +28,20 @@
         title: "Failed State",
         origin: "JSON schema",
     },{
-        id: "satisfy_and_verify.unverified",
-        title: "Unverified State",
+        id: "satisfy_and_verify.satisfied",
+        title: "Satisfied State",
         origin: "JSON schema",
     },{
         id: "no_verify_but_satisfy",
         title: "Collection of reqs with no verify but satisfy traces",
         origin: "JSON schema",
     },{
-        id: "no_verify_but_satisfy.verified",
-        title: "Verified State",
-        origin: "JSON schema",
-    },{
         id: "no_verify_but_satisfy.failed",
         title: "Failed State",
         origin: "JSON schema",
     },{
-        id: "no_verify_but_satisfy.unverified",
-        title: "Unverified State",
+        id: "no_verify_but_satisfy.satisfied",
+        title: "Satisfied State",
         origin: "JSON schema",
     },{
         id: "direct_verify_test",
@@ -64,10 +60,6 @@
         title: "Skipped State",
         origin: "JSON schema",
     },{
-        id: "direct_verify_test.no_trace.unverified",
-        title: "Unverified State",
-        origin: "JSON schema",
-    },{
         id: "direct_verify_test.traced.verified",
         title: "Verified State",
         origin: "JSON schema",
@@ -80,10 +72,6 @@
         title: "Skipped State",
         origin: "JSON schema",
     },{
-        id: "direct_verify_test.traced.unverified",
-        title: "Unverified State",
-        origin: "JSON schema",
-    },{
         id: "manual_req",
         title: "Collection of reqs with manual verifications",
         origin: "JSON schema",
@@ -94,8 +82,8 @@
         title: "Verified State",
         origin: "JSON schema",
     },{
-        id: "manual_req.no_trace.unverified",
-        title: "Unverified State",
+        id: "manual_req.no_trace.unknown",
+        title: "Unknown State",
         origin: "JSON schema",
     },{
         id: "manual_req.traced.verified",
@@ -106,8 +94,8 @@
         title: "Failed State",
         origin: "JSON schema",
     },{
-        id: "manual_req.traced.unverified",
-        title: "Unverified State",
+        id: "manual_req.traced.partially-verified",
+        title: "Partially Verified State",
         origin: "JSON schema",
     },{
         id: "manual_req.test_verified.verified",
@@ -122,12 +110,12 @@
         title: "Skipped State",
         origin: "JSON schema",
     },{
-        id: "manual_req.test_verified.unverified",
-        title: "Unverified State",
+        id: "manual_req.test_verified.partially-verified",
+        title: "Partially verified State",
         origin: "JSON schema",
     },{
         id: "not_mentioned",
-        title: "Req is not traced and has no mapped test case or review => Unverified State",
+        title: "Req is not traced and has no mapped test case or review => unknown state",
         origin: "JSON schema",
     }]
 }
