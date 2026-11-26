@@ -63,7 +63,7 @@ pub struct ReviewCoverageOverride {
     pub original_hits: Option<i64>,
     /// The coverage set by the review.
     pub set_coverage: Option<bool>,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -72,5 +72,5 @@ pub struct ReviewCoverageOverride {
 pub struct ExclusionAnnotationReference {
     /// The line the exclude annotation was defined at.
     pub def_line: Line,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }

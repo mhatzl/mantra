@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        select\n            vr.req_id,\n            rs.state,\n            exists (\n                select req_id\n                from OptionalRequirements o\n                where o.product_id = $1 and o.req_id = rs.req_id\n            ) as \"optional!:bool\",\n            exists (\n                select req_id\n                from ManualRequirements o\n                where o.product_id = $1 and o.req_id = rs.req_id\n            ) as \"manual!:bool\",\n            gt.content\n        from RequirementVerificationStates rs, ManuallyVerifiedRequirements vr, GeneralTexts gt\n        where vr.product_id = $1 and rs.product_id = $1\n        and vr.review_name = $2\n        and vr.req_id = rs.req_id\n        and vr.rational_hash = gt.hash\n        ",
+  "query": "\n        select\n            vr.req_id,\n            rs.state,\n            exists (\n                select req_id\n                from OptionalRequirements o\n                where o.product_id = $1 and o.req_id = rs.req_id\n            ) as \"optional!:bool\",\n            exists (\n                select req_id\n                from ManualRequirements o\n                where o.product_id = $1 and o.req_id = rs.req_id\n            ) as \"manual!:bool\",\n            gt.content\n        from RequirementVerificationStates rs, ManuallyVerifiedRequirements vr, GeneralTexts gt\n        where vr.product_id = $1 and rs.product_id = $1\n        and vr.review_name = $2\n        and vr.req_id = rs.req_id\n        and vr.rationale_hash = gt.hash\n        ",
   "describe": {
     "columns": [
       {
@@ -60,5 +60,5 @@
       false
     ]
   },
-  "hash": "bb2286c0c23da843be1bcb7247a5c1288c033c1537159ecbdefe2be1f295075f"
+  "hash": "15088f53781d4b3d0c7f51d2906bc1cd7d49f1e97f720750cf429a123f5c3f1e"
 }

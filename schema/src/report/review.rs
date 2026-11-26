@@ -66,7 +66,7 @@ pub struct ReviewReportSchema {
 #[serde(rename_all = "snake_case")]
 pub struct VerifiedRequirement {
     pub req: RequirementReference,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -87,7 +87,7 @@ pub struct IgnoredEntries {
 #[serde(rename_all = "snake_case")]
 pub struct IgnoredManualRequirementVerification {
     pub id: ReqId,
-    pub rational: String,
+    pub rationale: String,
 }
 
 #[derive(
@@ -98,7 +98,7 @@ pub struct IgnoredTestCaseStateOverride {
     pub test_run_name: String,
     pub test_case_name: String,
     pub state: TestCaseState,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -112,7 +112,7 @@ pub struct IgnoredTestCaseLineCoverageOverride {
     pub cov_filepath: RelativePathBuf,
     pub cov_line: Line,
     pub covered: Option<bool>,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -125,7 +125,7 @@ pub struct IgnoredTestRunLineCoverageOverride {
     pub cov_filepath: RelativePathBuf,
     pub cov_line: Line,
     pub covered: Option<bool>,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -225,7 +225,7 @@ pub struct ResolvedOverrideTestCase {
 pub struct ResolvedOverrideTestCaseState {
     pub old: TestCaseState,
     pub new: TestCaseState,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -244,5 +244,5 @@ pub struct ResolvedOverrideCoveredLineInfo {
     pub nr: Line,
     pub original_hits: Option<i64>,
     pub covered: Option<bool>,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }

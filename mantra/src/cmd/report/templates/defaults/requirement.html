@@ -2,7 +2,7 @@
 
 {% extends "base-layout.html" %}
 
-{% from "base-style.html" import state_badge, attr_state, formattable, rational, properties_details, req_link, review_link, test_ref_link, trace_item, traces_summary %}
+{% from "base-style.html" import state_badge, attr_state, formattable, rationale, properties_details, req_link, review_link, test_ref_link, trace_item, traces_summary %}
 
 {% block title %}{{ schema.id }}{% endblock %}
 
@@ -171,7 +171,7 @@
         {% for rr in schema.reviewed_in %}
         <li>
             {{ review_link(rr.review, path_to_root) }}
-            <div class="rational">{{ rational(rr.rational) }}</div>
+            <div class="rationale">{{ rationale(rr.rationale) }}</div>
         </li>
         {% endfor %}
     </ul>

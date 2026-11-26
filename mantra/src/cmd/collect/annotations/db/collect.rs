@@ -562,8 +562,8 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         coverage_exclude: &CoverageExclude,
     ) -> Result<(), anyhow::Error> {
         let collect_nr = self.collect_nr();
-        let rational_hash = self
-            .insert_general_text(&coverage_exclude.rational)
+        let rationale_hash = self
+            .insert_general_text(&coverage_exclude.rationale)
             .await
             .context("Failed to insert coverage exclusion comment")?;
 
@@ -576,7 +576,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         file_hash,
                         start_line,
                         end_line,
-                        rational_hash
+                        rationale_hash
                     )
                     values (
                         $1,
@@ -589,13 +589,13 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     do update set
                         latest_collection = excluded.latest_collection,
                         end_line = excluded.end_line,
-                        rational_hash = excluded.rational_hash
+                        rationale_hash = excluded.rationale_hash
                     ",
                     collect_nr,
                     file_hash,
                     start,
                     end,
-                    rational_hash
+                    rationale_hash
                 )
                 .execute(self.connection_mut())
                 .await
@@ -608,7 +608,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection,
                         file_hash,
                         line,
-                        rational_hash
+                        rationale_hash
                     )
                     values (
                         $1,
@@ -619,12 +619,12 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     on conflict (file_hash, line)
                     do update set
                         latest_collection = excluded.latest_collection,
-                        rational_hash = excluded.rational_hash
+                        rationale_hash = excluded.rationale_hash
                     ",
                     collect_nr,
                     file_hash,
                     line,
-                    rational_hash
+                    rationale_hash
                 )
                 .execute(self.connection_mut())
                 .await

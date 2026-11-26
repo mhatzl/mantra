@@ -9,19 +9,19 @@
                 name: "would-be-failed",
                 state: {
                     new: "passed",
-                    rational: "Test state override"
+                    rationale: "Test state override"
                 }
             },{
                 name: "would-be-skipped",
                 state: {
                     new: "passed",
-                    rational: "Test state override"
+                    rationale: "Test state override"
                 }
             },{
                 name: "would-be-unknown",
                 state: {
                     new: "passed",
-                    rational: "Test state override"
+                    rationale: "Test state override"
                 }
             },{
                 name: "passed-covering-lines",
@@ -30,11 +30,11 @@
                     lines: [{
                         numbers: [1,2,3,4,5],
                         covered: true,
-                        rational: "Unify hits",
+                        rationale: "Unify hits",
                     },{
                         numbers: [20],
                         covered: true,
-                        rational: "Make line covered",
+                        rationale: "Make line covered",
                     }]
                 }]
             },{
@@ -44,7 +44,7 @@
                     lines: [{
                         numbers: [10, 11, 20],
                         covered: true,
-                        rational: "Make all lines covered",
+                        rationale: "Make all lines covered",
                     }]
                 }]
             }],
@@ -53,7 +53,7 @@
                 lines: [{
                   numbers: [1,2,3,4,5,10, 11, 20],
                   covered: true,
-                  rational: "Set all coverable lines to 100.",
+                  rationale: "Set all coverable lines to 100.",
                 }]
             }]
         }]

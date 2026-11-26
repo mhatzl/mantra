@@ -165,7 +165,7 @@ pub async fn generate_review_schema<'db>(
         where vr.product_id = $1 and rs.product_id = $1
         and vr.review_name = $2
         and vr.req_id = rs.req_id
-        and vr.rational_hash = gt.hash
+        and vr.rationale_hash = gt.hash
         "#,
         product.id,
         review.name,
@@ -187,7 +187,7 @@ pub async fn generate_review_schema<'db>(
             optional: r.optional,
             manual: r.manual,
         },
-        rational: FormattableContent::new(r.content, media_type.clone()),
+        rationale: FormattableContent::new(r.content, media_type.clone()),
     })
     .collect();
     let requirements = if requirements.is_empty() {
@@ -371,7 +371,7 @@ async fn review_test_run_overrides<'db>(
                 where product_id = $1
                 and test_run_name = $2
                 and test_case_name = $3
-                and rational_hash = hash
+                and rationale_hash = hash
                 ",
                 product.id,
                 test_run.test_run_name,
@@ -414,7 +414,7 @@ async fn review_test_run_overrides<'db>(
                     and co.test_case_name = $3 and tc.test_case_name = $3
                     and co.cov_filepath = $4 and tc.cov_filepath = $4
                     and co.cov_line = tc.cov_line
-                    and co.rational_hash = gt.hash
+                    and co.rationale_hash = gt.hash
                     "#,
                     product.id,
                     test_run.test_run_name,
@@ -432,7 +432,7 @@ async fn review_test_run_overrides<'db>(
                             nr: l.cov_line,
                             covered: l.covered,
                             original_hits: l.original_hits,
-                            rational: FormattableContent::new(l.content, media_type.clone()),
+                            rationale: FormattableContent::new(l.content, media_type.clone()),
                         })
                         .collect(),
                 })
@@ -448,7 +448,7 @@ async fn review_test_run_overrides<'db>(
                 state: overriden_state.map(|s| ResolvedOverrideTestCaseState {
                     new: s.state.try_into().expect("Valid state in database"),
                     old: old_state,
-                    rational: FormattableContent::new(s.content, media_type.clone()),
+                    rationale: FormattableContent::new(s.content, media_type.clone()),
                 }),
                 coverage: if coverage.is_empty() {
                     None
@@ -503,7 +503,7 @@ async fn review_test_run_overrides<'db>(
                 and co.test_run_name = $2 and tr.test_run_name = $2
                 and co.cov_filepath = $3 and tr.cov_filepath = $3
                 and co.cov_line = tr.cov_line
-                and co.rational_hash = gt.hash
+                and co.rationale_hash = gt.hash
                 "#,
                 product.id,
                 test_run.test_run_name,
@@ -520,7 +520,7 @@ async fn review_test_run_overrides<'db>(
                         nr: l.cov_line,
                         covered: l.covered,
                         original_hits: l.original_hits,
-                        rational: FormattableContent::new(l.content, media_type.clone()),
+                        rationale: FormattableContent::new(l.content, media_type.clone()),
                     })
                     .collect(),
             })
@@ -716,7 +716,7 @@ async fn review_ignored_entries<'db>(
     for db_entry in db_entries {
         let entry: DbIgnoredEntry = serde_json::from_str(&db_entry.content)?;
 
-        async fn get_rational<'d>(
+        async fn get_rationale<'d>(
             transaction: &mut MantraTransaction<'d>,
             comment_hash: FmtHash,
         ) -> Result<String, anyhow::Error> {
@@ -735,23 +735,23 @@ async fn review_ignored_entries<'db>(
         }
 
         match entry {
-            DbIgnoredEntry::Requirement { id, rational_hash } => {
+            DbIgnoredEntry::Requirement { id, rationale_hash } => {
                 requirements.push(IgnoredManualRequirementVerification {
                     id,
-                    rational: get_rational(transaction, rational_hash).await?,
+                    rationale: get_rationale(transaction, rationale_hash).await?,
                 })
             }
             DbIgnoredEntry::TestCaseStateOverride {
                 test_run_name,
                 test_case_name,
                 state,
-                rational_hash,
+                rationale_hash,
             } => test_case_state_overrides.push(IgnoredTestCaseStateOverride {
                 test_run_name,
                 test_case_name,
                 state,
-                rational: FormattableContent::new(
-                    get_rational(transaction, rational_hash).await?,
+                rationale: FormattableContent::new(
+                    get_rationale(transaction, rationale_hash).await?,
                     media_type.clone(),
                 ),
             }),
@@ -761,15 +761,15 @@ async fn review_ignored_entries<'db>(
                 cov_filepath,
                 cov_line,
                 covered,
-                rational_hash,
+                rationale_hash,
             } => test_case_line_coverage_overrides.push(IgnoredTestCaseLineCoverageOverride {
                 test_run_name,
                 test_case_name,
                 cov_filepath,
                 cov_line,
                 covered,
-                rational: FormattableContent::new(
-                    get_rational(transaction, rational_hash).await?,
+                rationale: FormattableContent::new(
+                    get_rationale(transaction, rationale_hash).await?,
                     media_type.clone(),
                 ),
             }),
@@ -778,14 +778,14 @@ async fn review_ignored_entries<'db>(
                 cov_filepath,
                 cov_line,
                 covered,
-                rational_hash,
+                rationale_hash,
             } => test_run_line_coverage_overrides.push(IgnoredTestRunLineCoverageOverride {
                 test_run_name,
                 cov_filepath,
                 cov_line,
                 covered,
-                rational: FormattableContent::new(
-                    get_rational(transaction, rational_hash).await?,
+                rationale: FormattableContent::new(
+                    get_rationale(transaction, rationale_hash).await?,
                     media_type.clone(),
                 ),
             }),

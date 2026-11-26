@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n                    insert into CoverageLineExcludes (\n                        latest_collection,\n                        file_hash,\n                        line,\n                        rationale_hash\n                    )\n                    values (\n                        $1,\n                        $2,\n                        $3,\n                        $4\n                    )\n                    on conflict (file_hash, line)\n                    do update set\n                        latest_collection = excluded.latest_collection,\n                        rationale_hash = excluded.rationale_hash\n                    ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "81589cd58740775040e193638b7a45df46c87dc066b442a63c9b7ec38529bf15"
+}

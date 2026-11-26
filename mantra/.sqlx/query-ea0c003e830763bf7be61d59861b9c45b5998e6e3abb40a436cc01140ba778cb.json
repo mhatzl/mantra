@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n                select state, content\n                from TestCaseOverrides, GeneralTexts\n                where product_id = $1\n                and test_run_name = $2\n                and test_case_name = $3\n                and rational_hash = hash\n                ",
+  "query": "\n                select state, content\n                from TestCaseOverrides, GeneralTexts\n                where product_id = $1\n                and test_run_name = $2\n                and test_case_name = $3\n                and rationale_hash = hash\n                ",
   "describe": {
     "columns": [
       {
@@ -34,5 +34,5 @@
       false
     ]
   },
-  "hash": "3df8adc3865f58ddd2efd3660a7eb916e7fee51def532cf322b6bc605143acd5"
+  "hash": "ea0c003e830763bf7be61d59861b9c45b5998e6e3abb40a436cc01140ba778cb"
 }

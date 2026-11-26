@@ -53,12 +53,12 @@
 {%- endmacro %}
 
 {#
-    Renders a `FormattableContent` as HTML if possible, prefixed with a `Rational` label.
+    Renders a `FormattableContent` as HTML if possible, prefixed with a `Rationale` label.
     Falls back to the plain content, or to `fallback` if no content is set.
 #}
-{% macro rational(content, fallback="") -%}
+{% macro rationale(content, fallback="") -%}
 {%- if content -%}
-<span class="rational-label">Rational:</span>
+<span class="rationale-label">Rationale:</span>
 {{ formattable(content, fallback) }}
 {%- endif -%}
 {%- endmacro %}
@@ -392,7 +392,7 @@
                 <th>Line</th>
                 <th>Original hits</th>
                 <th>Coverage</th>
-                <th>Rational</th>
+                <th>Rationale</th>
             </tr>
         </thead>
         <tbody>
@@ -419,7 +419,7 @@
                     <span class="muted">-</span>
                     {% endif %}
                 </td>
-                <td>{{ formattable(cl.rational) }}</td>
+                <td>{{ formattable(cl.rationale) }}</td>
             </tr>
             {% endfor %}
             {% endfor %}
@@ -823,7 +823,7 @@
         --badge-bg: var(--c-orange-bg);
     }
 
-    .rational-label {
+    .rationale-label {
         color: var(--text-muted);
         font-weight: 600;
         font-size: 0.85rem;
@@ -1028,7 +1028,7 @@
         border-bottom: none;
     }
 
-    .rational {
+    .rationale {
         margin: 0.25rem 0;
     }
 

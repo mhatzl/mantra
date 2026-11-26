@@ -5,7 +5,7 @@
         authors: ["Manuel"],
         requirements: [{
             id: "non-existing",
-            rational: "This requirement ID doesn't exist, so it will result in an ignored entry."
+            rationale: "This requirement ID doesn't exist, so it will result in an ignored entry."
         }],
         test_run_overrides: [{
             name: "non-existing-test-run",
@@ -13,14 +13,14 @@
                 name: "non-existing-test-case",
                 state: {
                     new: "passed",
-                    rational: "Test case does not exist, resulting in an ignored entry"
+                    rationale: "Test case does not exist, resulting in an ignored entry"
                 },
                 coverage: [{
                     filepath: "non-existent-file.rs",
                     lines: [{
                       numbers: [1],
                       covered: false,
-                      rational: "Test case and file don't exist, resulting in an ignored entry.",
+                      rationale: "Test case and file don't exist, resulting in an ignored entry.",
                     }]
                 }]
             }],
@@ -29,7 +29,7 @@
                 lines: [{
                     numbers: [1],
                     covered: false,
-                    rational: "Test run and file don't exist, resulting in an ignored entry.",
+                    rationale: "Test run and file don't exist, resulting in an ignored entry.",
                 }]
             }]
         }]

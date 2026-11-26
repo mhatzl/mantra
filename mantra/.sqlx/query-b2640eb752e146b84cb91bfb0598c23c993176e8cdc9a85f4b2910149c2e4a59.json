@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        select mr.product_id, mr.review_name, rs.state, gt.content\n        from ManuallyVerifiedRequirements mr, ReviewStates rs, GeneralTexts gt\n        where mr.product_id = $1 and mr.req_id = $2\n        and rs.product_id = $1 and rs.review_name = mr.review_name\n        and mr.rational_hash = gt.hash\n        ",
+  "query": "\n        select mr.product_id, mr.review_name, rs.state, gt.content\n        from ManuallyVerifiedRequirements mr, ReviewStates rs, GeneralTexts gt\n        where mr.product_id = $1 and mr.req_id = $2\n        and rs.product_id = $1 and rs.review_name = mr.review_name\n        and mr.rationale_hash = gt.hash\n        ",
   "describe": {
     "columns": [
       {
@@ -53,5 +53,5 @@
       false
     ]
   },
-  "hash": "4be30adf650d83aee69134f418a178ee2af5e38479e759e369f775e5e3e2fdc0"
+  "hash": "b2640eb752e146b84cb91bfb0598c23c993176e8cdc9a85f4b2910149c2e4a59"
 }

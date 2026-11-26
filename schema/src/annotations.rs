@@ -30,7 +30,7 @@ pub struct AnnotationSchema {
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
     /// Optional MIME/Media type of the general text added with this schema.
-    /// e.g exclusion rational
+    /// e.g exclusion rationale
     ///
     /// **Note:** This has no affect on the MIME/Media types of the file content.
     /// This is extracted based on the file extension.
@@ -109,8 +109,8 @@ pub struct Annotations {
 pub struct CoverageExclude {
     /// The kind of coverage exclusion.
     pub kind: CoverageExcludeKind,
-    /// Mandatory rational on why the exclusion is acceptable.
-    pub rational: String,
+    /// Mandatory rationale on why the exclusion is acceptable.
+    pub rationale: String,
 }
 
 impl CoverageExclude {

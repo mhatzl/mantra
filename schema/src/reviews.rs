@@ -34,7 +34,7 @@ pub struct ReviewSchema {
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
     /// Optional MIME/Media type of the general text added with this schema.
-    /// e.g rationals and revision summary
+    /// e.g rationales and revision summary
     pub media_type: Option<MediaType>,
 }
 
@@ -115,7 +115,7 @@ pub struct VerifiedRequirementGroup {
     #[serde(alias = "ids")]
     pub id: OneOrMultRequirementIds,
     /// Mandatory comment explaining the manual verification.
-    pub rational: String,
+    pub rationale: String,
 }
 
 /// Variant to allow setting either one or more requirement IDs for manual verification.
@@ -196,7 +196,7 @@ pub struct OverrideTestCaseState {
     /// The new state that is set with this override.
     pub new: TestCaseState,
     /// Mandatory comment explaining why the state is overriden via review.
-    pub rational: String,
+    pub rationale: String,
 }
 
 /// Code coverage overrides per file.
@@ -228,5 +228,5 @@ pub struct OverrideCoveredLineInfo {
     /// If None, the line is marked to be excluded from line coverage analysis.
     pub covered: Option<bool>,
     /// Mandatory comment explaining the change to the code coverage information.
-    pub rational: String,
+    pub rationale: String,
 }

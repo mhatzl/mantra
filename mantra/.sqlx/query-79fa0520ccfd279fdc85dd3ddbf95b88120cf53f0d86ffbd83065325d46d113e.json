@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n                            insert into TestCaseOverrides (\n                                latest_collection,\n                                product_id,\n                                test_run_name,\n                                test_case_name,\n                                review_name,\n                                state,\n                                rationale_hash\n                            )\n                            values(\n                                $1,\n                                $2,\n                                $3,\n                                $4,\n                                $5,\n                                $6,\n                                $7\n                            )\n                            on conflict (\n                                product_id,\n                                test_run_name,\n                                test_case_name,\n                                review_name\n                            ) do update\n                            set\n                                latest_collection = excluded.latest_collection,\n                                state = excluded.state,\n                                rationale_hash = excluded.rationale_hash\n                            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "79fa0520ccfd279fdc85dd3ddbf95b88120cf53f0d86ffbd83065325d46d113e"
+}

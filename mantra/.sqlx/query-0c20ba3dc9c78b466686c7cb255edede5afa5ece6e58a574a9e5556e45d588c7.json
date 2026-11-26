@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n                            insert into TestRunLineCoverageOverrides (\n                                latest_collection,\n                                product_id,\n                                test_run_name,\n                                review_name,\n                                cov_filepath,\n                                cov_line,\n                                covered,\n                                rationale_hash\n                            )\n                            values(\n                                $1,\n                                $2,\n                                $3,\n                                $4,\n                                $5,\n                                $6,\n                                $7,\n                                $8\n                            )\n                            on conflict (\n                                product_id,\n                                test_run_name,\n                                review_name,\n                                cov_filepath,\n                                cov_line\n                            ) do update\n                            set\n                                latest_collection = excluded.latest_collection,\n                                covered = excluded.covered,\n                                rationale_hash = excluded.rationale_hash\n                            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "0c20ba3dc9c78b466686c7cb255edede5afa5ece6e58a574a9e5556e45d588c7"
+}

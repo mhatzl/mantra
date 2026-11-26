@@ -5,31 +5,31 @@
         authors: ["Manuel"],
         requirements: [{
             id: "req-1.sub-1.sub-sub-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-2.sub-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-3",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-3.sub-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-4",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-4.sub-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-5.sub-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-5.sub-1.sub-sub-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         },{
             id: "req-5.sub-2",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         }],
     }]
 }

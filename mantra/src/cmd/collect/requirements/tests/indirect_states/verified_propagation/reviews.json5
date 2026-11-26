@@ -9,7 +9,7 @@
             requirements: [
                 {
                     id: "req-2",
-                    rational: "Verifying the requirement"
+                    rationale: "Verifying the requirement"
                 },
             ],
         }

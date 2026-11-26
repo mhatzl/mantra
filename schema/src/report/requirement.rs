@@ -219,5 +219,5 @@ pub struct RequirementCoverage {
 #[serde(rename_all = "snake_case")]
 pub struct RequirementReview {
     pub review: ReviewReference,
-    pub rational: FormattableContent,
+    pub rationale: FormattableContent,
 }

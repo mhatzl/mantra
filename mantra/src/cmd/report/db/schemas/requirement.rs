@@ -362,7 +362,7 @@ pub(super) async fn requirement_reviews<'db>(
         from ManuallyVerifiedRequirements mr, ReviewStates rs, GeneralTexts gt
         where mr.product_id = $1 and mr.req_id = $2
         and rs.product_id = $1 and rs.review_name = mr.review_name
-        and mr.rational_hash = gt.hash
+        and mr.rationale_hash = gt.hash
         ",
         product_id,
         req_id
@@ -382,7 +382,7 @@ pub(super) async fn requirement_reviews<'db>(
                 name: record.review_name,
                 state: ReviewState::try_from(record.state)?,
             },
-            rational: FormattableContent::new(record.content, review_media_type),
+            rationale: FormattableContent::new(record.content, review_media_type),
         })
     }
 

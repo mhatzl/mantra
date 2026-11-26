@@ -1,6 +1,6 @@
 {% extends "base-layout.html" %}
 
-{% from "base-style.html" import state_badge, formattable, rational, req_link, revisions_table, coverage_overrides, test_run_link, test_case_link %}
+{% from "base-style.html" import state_badge, formattable, rationale, req_link, revisions_table, coverage_overrides, test_run_link, test_case_link %}
 
 {% block title %}{{ schema.name }}{% endblock %}
 
@@ -42,14 +42,14 @@
             <thead>
                 <tr>
                     <th>Requirement</th>
-                    <th>Rational</th>
+                    <th>Rationale</th>
                 </tr>
             </thead>
             <tbody>
                 {% for rv in schema.requirements %}
                 <tr>
                     <td>{{ req_link(rv.req, path_to_root, schema.product.id) }}</td>
-                    <td>{{ rational(rv.rational) }}</td>
+                    <td>{{ rationale(rv.rationale) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -102,7 +102,7 @@
                     >{{ tco.state.new }}</span
                 >
             </p>
-            <div class="rational">{{ rational(tco.state.rational) }}</div>
+            <div class="rationale">{{ rationale(tco.state.rationale) }}</div>
             {% else %}
             <p class="state-line muted">State unchanged.</p>
             {% endif %}
@@ -140,14 +140,14 @@
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Rational</th>
+                    <th>Rationale</th>
                 </tr>
             </thead>
             <tbody>
                 {% for req in schema.ignored_entries.requirements %}
                 <tr>
                     <td><code>{{ req.id }}</code></td>
-                    <td>{{ req.rational }}</td>
+                    <td>{{ req.rationale }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -167,7 +167,7 @@
                     <th>Test run</th>
                     <th>Test case</th>
                     <th>New state</th>
-                    <th>Rational</th>
+                    <th>Rationale</th>
                 </tr>
             </thead>
             <tbody>
@@ -180,7 +180,7 @@
                             >{{ ov.state }}</span
                         >
                     </td>
-                    <td>{{ rational(ov.rational) }}</td>
+                    <td>{{ rationale(ov.rationale) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -202,7 +202,7 @@
                     <th>File</th>
                     <th>Line</th>
                     <th>Coverage</th>
-                    <th>Rational</th>
+                    <th>Rationale</th>
                 </tr>
             </thead>
             <tbody>
@@ -223,7 +223,7 @@
                         <span class="muted">-</span>
                         {% endif %}
                     </td>
-                    <td>{{ rational(ov.rational) }}</td>
+                    <td>{{ rationale(ov.rationale) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -244,7 +244,7 @@
                     <th>File</th>
                     <th>Line</th>
                     <th>Coverage</th>
-                    <th>Rational</th>
+                    <th>Rationale</th>
                 </tr>
             </thead>
             <tbody>
@@ -264,7 +264,7 @@
                         <span class="muted">-</span>
                         {% endif %}
                     </td>
-                    <td>{{ rational(ov.rational) }}</td>
+                    <td>{{ rationale(ov.rationale) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

@@ -14,7 +14,7 @@
         }],
         requirements: [{
             id: "req-1",
-            rational: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         }],
         test_run_overrides: [{
             name: "overrideable-test-run",
@@ -22,7 +22,7 @@
                 name: "passed-covering-lines",
                 state: {
                     new: "passed",
-                    rational: "Test state override"
+                    rationale: "Test state override"
                 }
             }]
         }]
