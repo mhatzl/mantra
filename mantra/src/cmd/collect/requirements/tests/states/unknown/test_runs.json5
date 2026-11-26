@@ -33,6 +33,19 @@
                     hits: 1,
                 }]
             }]
+        },{
+            name: "zero-hits-satisfy-case",
+            state: "passed",
+            covered_files: [{
+                filepath: "test.rs",
+                lines: [{
+                    nr: 210,
+                    hits: 0,
+                },{
+                    nr: 220,
+                    hits: 1,
+                }]
+            }]
         }]
     }]
 }

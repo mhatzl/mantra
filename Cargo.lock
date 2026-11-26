@@ -1309,7 +1309,7 @@ dependencies = [
 
 [[package]]
 name = "mantra"
-version = "0.8.1"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1345,7 +1345,7 @@ dependencies = [
 
 [[package]]
 name = "mantra-lang-tracing"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "cc",
@@ -1361,7 +1361,7 @@ dependencies = [
 
 [[package]]
 name = "mantra-macros"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "defmt",
  "log",
@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "mantra-procm"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "quote",
  "syn 2.0.118",
@@ -1379,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "mantra-schema"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "base16ct",
  "jiff",
@@ -1884,7 +1884,7 @@ dependencies = [
 
 [[package]]
 name = "schema-gen"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "mantra-schema",
  "schemars",

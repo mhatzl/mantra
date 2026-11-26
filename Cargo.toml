@@ -5,7 +5,8 @@ members = [
     "langs/mantra-lang-tracing",
     "langs/rust/mantra-procm",
     "langs/rust/mantra-macros",
-    "schema", "schema-gen",
+    "schema",
+    "schema-gen",
 ]
 
 [workspace.dependencies]

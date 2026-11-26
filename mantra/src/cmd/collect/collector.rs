@@ -128,7 +128,7 @@ impl<'db, 'c, T: Schema + Send + 'static, C: SingleFileCollectable<'db, 'c, T> +
                                             );
                                         }
                                         Err(err) => log::error!(
-                                            "Failed reading schema from '{}'. Err: {err}",
+                                            "Failed reading schema from '{}'. Err: {err:#}",
                                             filepath.display()
                                         ),
                                     }
