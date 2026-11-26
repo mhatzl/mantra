@@ -34,9 +34,11 @@ impl<'db> Collection<'db> {
             ),
             ManualReviewed (product_id, req_id) as (
                 select mr.product_id, mr.req_id
-                from UsableManualRequirements mr, ManuallyVerifiedRequirements vr
+                from UsableManualRequirements mr, ManuallyVerifiedRequirements vr, ValidReviews vrv
                 where mr.product_id = vr.product_id
                 and mr.req_id = vr.req_id
+                and vr.product_id = vrv.product_id
+                and vr.review_name = vrv.review_name
             )
 
             select product_id, req_id

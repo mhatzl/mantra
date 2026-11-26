@@ -460,7 +460,7 @@ impl<'db> Collection<'db> {
                     test_run_name
                 from ResolvedTestCaseStates
                 -- neither passed, skipped, or obsolete
-                where state != $2 and state != $3 and state != $4
+                where state != $1 and state != $2 and state != $3
             ), IndirectFailedTestRun (
                 product_id,
                 test_run_name
@@ -477,7 +477,7 @@ impl<'db> Collection<'db> {
                 test_run_name
             from TestRunsWithFailedTestCase
 
-            union all
+            union
 
             select
                 product_id,
@@ -700,85 +700,109 @@ impl<'db> Collection<'db> {
                 cov_line,
                 test_state
             )
-            with CombinedLineCoveragePerTestRun (
+            with RunLineCoverageTestStates (
                 product_id,
-                test_run_name,
                 cov_filepath,
                 cov_file_hash,
-                cov_line
+                cov_line,
+                test_state
             ) as (
+                -- run-level coverage is resolved based on the state of the whole test run
                 select
-                    product_id,
-                    test_run_name,
-                    cov_filepath,
-                    cov_file_hash,
-                    cov_line
-                from TestRunLineCoverage
-
-                union
-
-                select
-                    product_id,
-                    test_run_name,
-                    cov_filepath,
-                    cov_file_hash,
-                    cov_line
-                from TestCaseLineCoverage
-            )
-            select
-                cpt.product_id,
-                cpt.cov_filepath,
-                cpt.cov_file_hash,
-                cpt.cov_line,
-                case
-                    when exists (
-                        select ftc.test_run_name
-                        from FailedTestCases ftc
-                        where ftc.product_id = cpt.product_id
-                        and ftc.test_run_name = cpt.test_run_name
-                    ) or exists (
-                        select ftr.test_run_name
-                        from FailedTestRuns ftr
-                        where ftr.product_id = cpt.product_id
-                        and ftr.test_run_name = cpt.test_run_name
-                    ) then $1
-                    when exists (
-                        select stc.test_run_name
-                        from SkippedTestCases stc
-                        where stc.product_id = cpt.product_id
-                        and stc.test_run_name = cpt.test_run_name
-                    ) or exists (
-                        select str.test_run_name
-                        from SkippedTestRuns str
-                        where str.product_id = cpt.product_id
-                        and str.test_run_name = cpt.test_run_name
-                    ) then $3
-                    when exists (
-                        select ptc.test_run_name
-                        from PassedTestCases ptc
-                        where ptc.product_id = cpt.product_id
-                        and ptc.test_run_name = cpt.test_run_name
-                    ) or exists (
-                        select ptr.test_run_name
-                        from PassedTestRuns ptr
-                        where ptr.product_id = cpt.product_id
-                        and ptr.test_run_name = cpt.test_run_name
-                    ) then $2
-                    -- unknown
-                    else $5
+                    trl.product_id,
+                    trl.cov_filepath,
+                    trl.cov_file_hash,
+                    trl.cov_line,
+                    case
+                        -- failed
+                        when exists (
+                            select ftr.test_run_name
+                            from FailedTestRuns ftr
+                            where ftr.product_id = trl.product_id
+                            and ftr.test_run_name = trl.test_run_name
+                        ) then $1
+                        -- skipped
+                        when exists (
+                            select str.test_run_name
+                            from SkippedTestRuns str
+                            where str.product_id = trl.product_id
+                            and str.test_run_name = trl.test_run_name
+                        ) then $3
+                        -- passed
+                        when exists (
+                            select ptr.test_run_name
+                            from PassedTestRuns ptr
+                            where ptr.product_id = trl.product_id
+                            and ptr.test_run_name = trl.test_run_name
+                        ) then $2
+                        -- unknown
+                        else $4
                     end as test_state
-            from CombinedLineCoveragePerTestRun cpt, ValidTestRuns vt
-            where cpt.product_id = vt.product_id
-            and cpt.test_run_name = vt.test_run_name
-
-            on conflict (
+                from ResolvedTestRunLineCoverage trl, ValidTestRuns vt
+                where trl.product_id = vt.product_id
+                and trl.test_run_name = vt.test_run_name
+            ), CaseLineCoverageTestStates (
                 product_id,
                 cov_filepath,
-                cov_line
-            ) do update
-            set
-                cov_file_hash = excluded.cov_file_hash,
-                test_state = excluded.test_state
+                cov_file_hash,
+                cov_line,
+                test_state
+            ) as (
+                -- case-level coverage is resolved based on the state of the covering test case
+                select
+                    tcl.product_id,
+                    tcl.cov_filepath,
+                    tcl.cov_file_hash,
+                    tcl.cov_line,
+                    case
+                        -- passed
+                        when tc.state = $2 then $2
+                        -- skipped
+                        when tc.state = $3 then $3
+                        -- failed, unknown, or obsolete cases are treated as failed
+                        else $1
+                    end as test_state
+                from ResolvedTestCaseLineCoverage tcl,
+                    ResolvedTestCaseStates tc,
+                    ValidTestRuns vt
+                where tcl.product_id = tc.product_id
+                and tcl.test_run_name = tc.test_run_name
+                and tcl.test_case_name = tc.test_case_name
+                and tcl.product_id = vt.product_id
+                and tcl.test_run_name = vt.test_run_name
+            ), CombinedLineCoverageTestStates (
+                product_id,
+                cov_filepath,
+                cov_file_hash,
+                cov_line,
+                test_state
+            ) as (
+                select product_id, cov_filepath, cov_file_hash, cov_line, test_state
+                from RunLineCoverageTestStates
+
+                union all
+
+                select product_id, cov_filepath, cov_file_hash, cov_line, test_state
+                from CaseLineCoverageTestStates
+            )
+            select
+                product_id,
+                cov_filepath,
+                -- take the non-null value if it exists
+                max(cov_file_hash) as cov_file_hash,
+                cov_line,
+                case
+                    -- a line covered by at least one failed test is failed
+                    when count(*) filter (where test_state = $1) > 0 then $1
+                    -- skipped
+                    when count(*) filter (where test_state = $3) > 0 then $3
+                    -- passed
+                    when count(*) filter (where test_state = $2) > 0 then $2
+                    -- anything else is unknown
+                    else $4
+                end as test_state
+            from CombinedLineCoverageTestStates
+            group by product_id, cov_filepath, cov_line
             ",
             failed,
             passed,

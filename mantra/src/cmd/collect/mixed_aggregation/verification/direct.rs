@@ -375,7 +375,7 @@ impl<'db> Collection<'db> {
                         from ReqsCoveredByFailedTests f
                         where rt.product_id = f.product_id
                         and rt.req_id = f.req_id
-                    ) then $4
+                    ) then $2
                     when exists (
                         select p.req_id
                         from ReqsCoveredByPassedAndNoFailedOrUnknownTests p

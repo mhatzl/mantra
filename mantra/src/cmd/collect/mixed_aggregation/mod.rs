@@ -1,6 +1,6 @@
 pub mod obsoletion;
 pub mod req_traces;
-pub mod satification;
+pub mod satisfaction;
 pub mod test_states;
 pub mod trace_mapping;
 pub mod verification;
