@@ -11,7 +11,7 @@ RequirementSchema(
       children: None,
       title: "First Requirement Title",
       kind: None,
-      description: Some("Description for the first requirement.\n"),
+      description: Some("Description for the first requirement."),
       origin: {
         "line": 1,
       },
@@ -29,7 +29,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Requirement of the First Requirement",
       kind: None,
-      description: Some("Description of the first sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")].\n"),
+      description: Some("Description of the first sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")]."),
       origin: {
         "line": 5,
       },
@@ -47,7 +47,7 @@ RequirementSchema(
       children: None,
       title: "Second Sub-Requirement of the First Requirement",
       kind: None,
-      description: Some("Description of the second sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")].\nA warning must be set, because the heading level does not match the expected indentation of two.\n"),
+      description: Some("Description of the second sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")].\n\nA warning must be set, because the heading level does not match the expected indentation of two."),
       origin: {
         "line": 10,
       },
@@ -65,7 +65,7 @@ RequirementSchema(
       children: None,
       title: "Second Requirement Title",
       kind: None,
-      description: Some("Description for the second requirement.\n"),
+      description: Some("Description for the second requirement."),
       origin: {
         "line": 17,
       },
@@ -83,7 +83,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Requirement of the Second Requirement",
       kind: None,
-      description: Some("Description of the first sub-requirement of [req_link(\"req-2\")].\nThis description is not part of the description for [req_link(\"req-2\")].\nA warning must be set, because the heading level does not match the expected indentation of two.\n"),
+      description: Some("Description of the first sub-requirement of [req_link(\"req-2\")].\nThis description is not part of the description for [req_link(\"req-2\")].\n\nA warning must be set, because the heading level does not match the expected indentation of two."),
       origin: {
         "line": 21,
       },
@@ -101,7 +101,7 @@ RequirementSchema(
       children: None,
       title: "Third Requirement Title",
       kind: None,
-      description: Some("Description for the third requirement.\n"),
+      description: Some("Description for the third requirement."),
       origin: {
         "line": 28,
       },
@@ -119,7 +119,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the first sub-requirement of [req_link(\"req-3\")].\nThis description is not part of the description for [req_link(\"req-3\")].\n"),
+      description: Some("Description of the first sub-requirement of [req_link(\"req-3\")].\nThis description is not part of the description for [req_link(\"req-3\")]."),
       origin: {
         "line": 32,
       },
@@ -137,7 +137,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the first sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\n"),
+      description: Some("Description of the first sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")]."),
       origin: {
         "line": 37,
       },
@@ -155,7 +155,7 @@ RequirementSchema(
       children: None,
       title: "Second Sub-Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the second sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\nA warning must be set, because the heading level does not match the expected indentation of three.\n"),
+      description: Some("Description of the second sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\n\nA warning must be set, because the heading level does not match the expected indentation of three."),
       origin: {
         "line": 42,
       },
@@ -173,7 +173,7 @@ RequirementSchema(
       children: None,
       title: "Third Sub-Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the third sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\nA warning must be set, because the heading level does not match the expected indentation of three.\n"),
+      description: Some("Description of the third sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\n\nA warning must be set, because the heading level does not match the expected indentation of three."),
       origin: {
         "line": 49,
       },

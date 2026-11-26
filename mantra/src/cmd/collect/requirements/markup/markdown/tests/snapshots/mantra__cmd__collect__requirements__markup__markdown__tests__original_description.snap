@@ -1,0 +1,35 @@
+---
+source: mantra/src/cmd/collect/requirements/markup/markdown/tests/mod.rs
+---
+RequirementSchema(
+  schema_version: "0.8.0",
+  product_id: Some("product-id"),
+  requirements: [
+    Requirement(
+      id: "req-1",
+      parents: None,
+      children: None,
+      title: "Töst with \\*escaped\\* tokens 好",
+      kind: None,
+      description: Some("First paragraph with an \\[escaped link\\] and \\*escaped emphasis\\* plus äöü 好.\n\nA literal backslash \\\\ and live emphasis \\\\*here\\\\* are preserved verbatim.\n\nSecond paragraph after a blank line.\n\n```rust\nfn main() {\n    let code = \"stays a code block 好\";\n}\n```\n\nFinal paragraph."),
+      origin: {
+        "line": 1,
+      },
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: Some(true),
+      draft: None,
+      replaces: None,
+      properties: None,
+    ),
+  ],
+  properties: None,
+  origin: Some({
+    "file": "original_description.md",
+  }),
+  media_type: Some([
+    "text/markdown",
+    "text/x-markdown",
+  ]),
+)

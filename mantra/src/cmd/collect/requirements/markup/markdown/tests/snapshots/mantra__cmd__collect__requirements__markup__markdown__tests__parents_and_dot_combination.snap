@@ -11,7 +11,7 @@ RequirementSchema(
       children: None,
       title: "First Requirement Title",
       kind: None,
-      description: Some("Description for the first requirement.\n"),
+      description: Some("Description for the first requirement."),
       origin: {
         "line": 1,
       },
@@ -36,7 +36,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Requirement of the First Requirement",
       kind: None,
-      description: Some("Description of the first sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")].\n**Note:** Setting `req-1` explicitly in the parent field has no effect, since the dot-notation already marks `req-1` as parent.\n"),
+      description: Some("Description of the first sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")].\n\n**Note:** Setting `req-1` explicitly in the parent field has no effect, since the dot-notation already marks `req-1` as parent."),
       origin: {
         "line": 5,
       },
@@ -54,7 +54,7 @@ RequirementSchema(
       children: None,
       title: "Second Sub-Requirement of the First Requirement",
       kind: None,
-      description: Some("Description of the second sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")].\n"),
+      description: Some("Description of the second sub-requirement of [req_link(\"req-1\")].\nThis description is not part of the description for [req_link(\"req-1\")]."),
       origin: {
         "line": 14,
       },
@@ -72,7 +72,7 @@ RequirementSchema(
       children: None,
       title: "Second Requirement Title",
       kind: None,
-      description: Some("Description for the second requirement.\n"),
+      description: Some("Description for the second requirement."),
       origin: {
         "line": 19,
       },
@@ -103,7 +103,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Requirement of the Second Requirement",
       kind: None,
-      description: Some("Description of the first sub-requirement of [req_link(\"req-2\")].\nThis description is not part of the description for [req_link(\"req-2\")].\nThe requirement is also a child of [req_link(\"req-1\")].\nExplicitly setting `req-2` in the parents field is optional.\n"),
+      description: Some("Description of the first sub-requirement of [req_link(\"req-2\")].\nThis description is not part of the description for [req_link(\"req-2\")].\n\nThe requirement is also a child of [req_link(\"req-1\")].\nExplicitly setting `req-2` in the parents field is optional."),
       origin: {
         "line": 23,
       },
@@ -128,7 +128,7 @@ RequirementSchema(
       children: None,
       title: "Third Requirement Title",
       kind: None,
-      description: Some("Description for the third requirement.\nThe requirement is also a child of [req_link(\"req-1\")].\n"),
+      description: Some("Description for the third requirement.\nThe requirement is also a child of [req_link(\"req-1\")]."),
       origin: {
         "line": 33,
       },
@@ -146,7 +146,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the first sub-requirement of [req_link(\"req-3\")].\nThis description is not part of the description for [req_link(\"req-3\")].\n"),
+      description: Some("Description of the first sub-requirement of [req_link(\"req-3\")].\nThis description is not part of the description for [req_link(\"req-3\")]."),
       origin: {
         "line": 40,
       },
@@ -164,7 +164,7 @@ RequirementSchema(
       children: None,
       title: "First Sub-Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the first sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\n"),
+      description: Some("Description of the first sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")]."),
       origin: {
         "line": 45,
       },
@@ -182,7 +182,7 @@ RequirementSchema(
       children: None,
       title: "Second Sub-Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the second sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\n"),
+      description: Some("Description of the second sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")]."),
       origin: {
         "line": 50,
       },
@@ -213,7 +213,7 @@ RequirementSchema(
       children: None,
       title: "Third Sub-Sub-Requirement of the Third Requirement",
       kind: None,
-      description: Some("Description of the third sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\nThe requirement is also a child of [req_link(\"req-3.sub-1.sub-sub-1\")] and [req_link(\"req-3.sub-1.sub-sub-2\")].\n"),
+      description: Some("Description of the third sub-sub-requirement of [req_link(\"req-3.sub-1\")].\nThis description is not part of the description for [req_link(\"req-3.sub-1\")].\n\nThe requirement is also a child of [req_link(\"req-3.sub-1.sub-sub-1\")] and [req_link(\"req-3.sub-1.sub-sub-2\")]."),
       origin: {
         "line": 55,
       },

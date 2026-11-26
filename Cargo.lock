@@ -1334,6 +1334,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "syntect",
  "test-case",
  "thiserror 1.0.69",
  "tokio",

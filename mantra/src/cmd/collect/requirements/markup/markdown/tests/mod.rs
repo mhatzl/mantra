@@ -139,6 +139,19 @@ fn single_requirement() {
 }
 
 #[test]
+fn original_description() {
+    let schema = expect_schema!("original_description.md");
+
+    insta::with_settings!(
+        {
+            omit_expression => true
+        }, {
+            insta::assert_ron_snapshot!(schema);
+        }
+    );
+}
+
+#[test]
 fn markdown_extension_detection() {
     let filepath = RelativePathBuf::from("file.md");
     let media_type = mime_guess::from_ext(filepath.extension().unwrap_or_default()).first_raw();

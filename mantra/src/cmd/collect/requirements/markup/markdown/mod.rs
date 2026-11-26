@@ -2,8 +2,8 @@ use std::str::FromStr;
 
 use anyhow::{Context, anyhow, bail};
 use comrak::{
-    Node, Options,
-    nodes::{ListType, NodeValue},
+    Node,
+    nodes::{LineColumn, ListType, NodeValue},
 };
 use mantra_schema::{
     Properties, SCHEMA_VERSION,
@@ -46,6 +46,58 @@ pub mod origin {
         pub fn to_value(self) -> Result<serde_json::Value, serde_json::Error> {
             serde_json::to_value(self)
         }
+    }
+}
+
+/// Byte-offset index over the original Markdown source.
+///
+/// Comrak's `sourcepos` values are 1-based line numbers and 1-based UTF-8 bytec olumns,
+/// where `line_offsets[i]` is the byte offset of line `i + 1`.
+/// A node's original source text is exactly `source[start..=end]` with
+/// `start = line_offsets[start.line - 1] + start.column - 1` and
+/// `end   = line_offsets[end.line - 1] + end.column - 1`
+/// (both columns are 1-based byte columns; `end.column` points at the node's
+/// last byte, which `..=` includes). This allows slicing the original source
+/// out of the document instead of re-formatting the AST.
+struct SourceIndex {
+    line_offsets: Vec<usize>,
+}
+
+impl SourceIndex {
+    fn new(source: &str) -> Self {
+        let mut line_offsets = vec![0];
+        for (i, b) in source.bytes().enumerate() {
+            if b == b'\n' {
+                line_offsets.push(i + 1);
+            }
+        }
+        Self { line_offsets }
+    }
+
+    /// Byte offset of the 1-based `line` / byte `column`.
+    fn offset(&self, line: usize, column: usize) -> Option<usize> {
+        let line_start = *self.line_offsets.get(line.checked_sub(1)?)?;
+        line_start.checked_add(column.checked_sub(1)?)
+    }
+
+    /// The original source between `start` and `end` (both inclusive).
+    fn slice<'a>(&self, source: &'a str, start: &LineColumn, end: &LineColumn) -> Option<&'a str> {
+        let start = self.offset(start.line, start.column)?;
+        // `end.column` is the 1-based column of the node's last byte, so
+        // `offset` yields its 0-based byte index and `..=` includes that byte.
+        let end = self.offset(end.line, end.column)?;
+        source.get(start..=end)
+    }
+
+    /// The original source from the start of the first node to the end of the last node.
+    fn slice_nodes<'a>(&self, source: &'a str, nodes: &[Node<'_>]) -> Option<&'a str> {
+        let first = nodes.first()?;
+        let last = nodes.last()?;
+        self.slice(
+            source,
+            &first.data().sourcepos.start,
+            &last.data().sourcepos.end,
+        )
     }
 }
 
@@ -108,7 +160,8 @@ pub fn collect_requirements(
         )
     };
 
-    let requirements = extract_requirements(top_nodes)?;
+    let source_index = SourceIndex::new(file.content);
+    let requirements = extract_requirements(top_nodes, file.content, &source_index)?;
 
     if requirements.is_empty() {
         Ok(None)
@@ -139,6 +192,8 @@ fn extract_requirements(
     mut top_nodes: std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<Vec<Requirement>, anyhow::Error> {
     while top_nodes
         .peek()
@@ -154,9 +209,10 @@ fn extract_requirements(
         let line = node.data().sourcepos.start.line;
 
         if matches!(node.data().value, NodeValue::Heading(_))
-            && let Some(req_heading) = extract_requirement_heading(node).with_context(|| {
-                format!("Failed extracting a requirement heading at line '{line}'")
-            })?
+            && let Some(req_heading) = extract_requirement_heading(node, source, source_index)
+                .with_context(|| {
+                    format!("Failed extracting a requirement heading at line '{line}'")
+                })?
         {
             let mut requirement = Requirement::new_minimal(
                 req_heading.id,
@@ -164,7 +220,7 @@ fn extract_requirements(
                 RequirementOrigin { line }.to_value()?,
             );
 
-            fill_req_body(&mut requirement, &mut top_nodes).with_context(|| {
+            fill_req_body(&mut requirement, &mut top_nodes, source, source_index).with_context(|| {
                 format!("Failed to parse the requirement body for the requirement '{}' defined at line '{}'", requirement.id, line)
             })?;
 
@@ -195,6 +251,8 @@ struct RequirementHeading {
 
 fn extract_requirement_heading(
     heading_node: Node,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<Option<RequirementHeading>, anyhow::Error> {
     let line = heading_node.data().sourcepos.start.line;
     let mut children = heading_node.children();
@@ -205,12 +263,10 @@ fn extract_requirement_heading(
     {
         let req_id = ReqId::from_str(&enclosed_id.literal)?;
 
-        let title_part = children.fold(String::new(), |mut base, n| {
-            let mut s = String::new();
-            let _ = comrak::format_commonmark(n, &Options::default(), &mut s);
-            base.push_str(&s);
-            base
-        });
+        let title_nodes: Vec<_> = children.collect();
+        let title_part = source_index
+            .slice_nodes(source, &title_nodes)
+            .unwrap_or_default();
 
         let trimmed = title_part.trim();
 
@@ -224,7 +280,7 @@ fn extract_requirement_heading(
                 )
             }
 
-            let title = origify_content(title.trim());
+            let title = title.trim();
 
             if title.is_empty() {
                 bail!("Missing title after ':' for the requirement definition");
@@ -247,6 +303,8 @@ fn fill_req_body(
     top_nodes: &mut std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<(), anyhow::Error> {
     let peeked_node = top_nodes.peek();
 
@@ -267,7 +325,7 @@ fn fill_req_body(
             .expect("Peek above ensures that there is a node");
         let children = node.children().peekable();
 
-        let req_fields: ReqFields = extract_req_fields(children)
+        let req_fields: ReqFields = extract_req_fields(children, source, source_index)
             .context("Failed to extract requirement fields from the bullet list")?;
 
         requirement.deprecated = req_fields.deprecated;
@@ -282,28 +340,27 @@ fn fill_req_body(
         requirement.draft = req_fields.draft;
     }
 
-    let mut description: Option<String> = None;
+    let mut body_nodes: Vec<Node> = Vec::new();
 
     while let Some(peeked) = top_nodes.peek()
         && (!matches!(peeked.data().value, NodeValue::Heading(_))
-            || extract_requirement_heading(peeked).ok().flatten().is_none())
+            || extract_requirement_heading(peeked, source, source_index)
+                .ok()
+                .flatten()
+                .is_none())
     {
         let next = top_nodes
             .next()
             .expect("Peek above ensures that there is a node");
 
-        let mut s = String::new();
-        comrak::format_commonmark(next, &Options::default(), &mut s)?;
-        s = origify_content(&s);
-
-        if let Some(desc) = description.as_mut() {
-            desc.push_str(&s);
-        } else {
-            description = Some(s)
-        }
+        body_nodes.push(next);
     }
 
-    requirement.description = description;
+    // Slice the original source from the first to the last body node, so that
+    // blank lines between blocks and code blocks are preserved as written.
+    requirement.description = source_index
+        .slice_nodes(source, &body_nodes)
+        .map(str::to_string);
 
     Ok(())
 }
@@ -374,6 +431,8 @@ fn extract_req_fields(
     mut children: std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<ReqFields, anyhow::Error> {
     let mut fields = ReqFields::default();
 
@@ -394,14 +453,14 @@ fn extract_req_fields(
         {
             let _ = para_children.next(); // skip key child
 
-            let value = flattened_content(para_children);
+            let value = flattened_content(para_children, source, source_index);
 
-            (origify_content(key), value)
+            (key.to_string(), value)
         } else if matches!(first_child.data().value, NodeValue::Text(_)) {
-            let kv = flattened_content(para_children);
+            let kv = flattened_content(para_children, source, source_index);
 
             if let Some((key, value)) = kv.split_once(':') {
-                (origify_content(key), origify_content(value))
+                (key.to_string(), value.to_string())
             } else {
                 bail!(
                     "List key-value entry is missing the ':' delimiter at line '{}'",
@@ -486,23 +545,18 @@ fn extract_req_fields(
     Ok(fields)
 }
 
+/// The original source text covered by the given inline nodes, from the start
+/// of the first to the end of the last node.
 fn flattened_content(
     children: comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> String {
-    let content = children.fold(String::new(), |mut base, n| {
-        let mut s = String::new();
-        let _ = comrak::format_commonmark(n, &Options::default(), &mut s);
-        base.push_str(&s);
-        base
-    });
-
-    origify_content(&content)
-}
-
-fn origify_content(content: &str) -> String {
-    // comrak escapes potential Markdown tokens that didn't result in a Markdown item.
-    // Since there seems to be no way to get the original content, *unescaping* seems to be the closest way to get to the original.
-    content.replace("\\", "").replace("\\", "")
+    let nodes: Vec<_> = children.collect();
+    source_index
+        .slice_nodes(source, &nodes)
+        .unwrap_or_default()
+        .to_string()
 }
 
 fn match_bool(s: &str) -> Result<bool, anyhow::Error> {

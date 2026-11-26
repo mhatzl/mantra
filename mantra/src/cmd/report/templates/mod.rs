@@ -77,6 +77,7 @@ impl<'templates> MantraTemplates<'templates> {
         environment.add_function("test_run_url_path", functions::test_run_url_path);
         environment.add_function("test_case_url_path", functions::test_case_url_path);
         environment.add_function("format_html", functions::format_html);
+        environment.add_function("syntax_highlight_css", functions::syntax_highlight_css);
         environment.add_function("formatted_datetime", functions::formatted_datetime);
         environment.add_function(
             "formatted_datetime_in_system_timezone",
