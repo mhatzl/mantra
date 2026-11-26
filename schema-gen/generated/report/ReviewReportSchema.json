@@ -193,13 +193,13 @@
         "id": {
           "$ref": "#/$defs/ReqId"
         },
-        "rational": {
+        "rationale": {
           "type": "string"
         }
       },
       "required": [
         "id",
-        "rational"
+        "rationale"
       ]
     },
     "IgnoredTestCaseLineCoverageOverride": {
@@ -218,7 +218,7 @@
             "null"
           ]
         },
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         },
         "test_case_name": {
@@ -233,13 +233,13 @@
         "test_case_name",
         "cov_filepath",
         "cov_line",
-        "rational"
+        "rationale"
       ]
     },
     "IgnoredTestCaseStateOverride": {
       "type": "object",
       "properties": {
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         },
         "state": {
@@ -256,7 +256,7 @@
         "test_run_name",
         "test_case_name",
         "state",
-        "rational"
+        "rationale"
       ]
     },
     "IgnoredTestRunLineCoverageOverride": {
@@ -275,7 +275,7 @@
             "null"
           ]
         },
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         },
         "test_run_name": {
@@ -286,7 +286,7 @@
         "test_run_name",
         "cov_filepath",
         "cov_line",
-        "rational"
+        "rationale"
       ]
     },
     "MediaType": {
@@ -427,13 +427,13 @@
           ],
           "format": "int64"
         },
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         }
       },
       "required": [
         "nr",
-        "rational"
+        "rationale"
       ]
     },
     "ResolvedOverrideFileCoverage": {
@@ -496,14 +496,14 @@
         "old": {
           "$ref": "#/$defs/TestCaseState"
         },
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         }
       },
       "required": [
         "old",
         "new",
-        "rational"
+        "rationale"
       ]
     },
     "ResolvedOverrideTestRun": {
@@ -666,7 +666,7 @@
     "VerifiedRequirement": {
       "type": "object",
       "properties": {
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         },
         "req": {
@@ -675,7 +675,7 @@
       },
       "required": [
         "req",
-        "rational"
+        "rationale"
       ]
     }
   }

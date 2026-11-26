@@ -42,6 +42,46 @@
         "percentage"
       ]
     },
+    "CoverageSummary": {
+      "type": "object",
+      "properties": {
+        "covered": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "excluded": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "overridden_covered": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "overridden_excluded": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "overridden_uncovered": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "total": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "uncovered": {
+          "$ref": "#/$defs/Aggregated"
+        },
+        "unknown": {
+          "$ref": "#/$defs/Aggregated"
+        }
+      },
+      "required": [
+        "total",
+        "covered",
+        "uncovered",
+        "excluded",
+        "overridden_covered",
+        "overridden_uncovered",
+        "overridden_excluded",
+        "unknown"
+      ]
+    },
     "ProductId": {
       "description": "Type for a product ID.\n\nTODO: map to requirement",
       "type": "string"
@@ -101,6 +141,9 @@
     "ProductSummary": {
       "type": "object",
       "properties": {
+        "coverage": {
+          "$ref": "#/$defs/TestCoverageSummary"
+        },
         "requirements": {
           "$ref": "#/$defs/RequirementsSummary"
         },
@@ -114,7 +157,8 @@
       "required": [
         "requirements",
         "test_cases",
-        "reviews"
+        "reviews",
+        "coverage"
       ]
     },
     "RequirementsSummary": {
@@ -203,6 +247,17 @@
         "total",
         "valid",
         "obsolete"
+      ]
+    },
+    "TestCoverageSummary": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "$ref": "#/$defs/CoverageSummary"
+        }
+      },
+      "required": [
+        "lines"
       ]
     },
     "TestsSummary": {

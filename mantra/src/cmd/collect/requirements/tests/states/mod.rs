@@ -423,6 +423,16 @@ async fn unknown_req(pool: MantraPool) {
         satisfied_reqs.contains(&"req-mult-satisfy".to_string()),
         "Expected req-mult-satisfy to have satisfied state, because it has no (covered) verify traces or direct test."
     );
+    assert!(
+        satisfied_reqs.contains(&"req-zero-hits-case".to_string()),
+        "Expected req-zero-hits-case to have satisfied state,
+        because the test case covering the verify trace reports zero hits for the satisfy trace."
+    );
+    assert!(
+        satisfied_reqs.contains(&"req-zero-hits-run".to_string()),
+        "Expected req-zero-hits-run to have satisfied state,
+        because the test run covering the verify trace reports zero hits for the satisfy trace."
+    );
 }
 
 #[sqlx::test]

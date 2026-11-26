@@ -225,7 +225,7 @@
     "RequirementReview": {
       "type": "object",
       "properties": {
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         },
         "review": {
@@ -234,7 +234,7 @@
       },
       "required": [
         "review",
-        "rational"
+        "rationale"
       ]
     },
     "RequirementState": {

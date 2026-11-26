@@ -8,7 +8,7 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
-mantra-schema = { path = "../../schema", version = "0.8.0" }
+mantra-schema = { path = "../../schema", version = "0.10.0" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -20,7 +20,7 @@ tree-sitter-rust = "0.24.0"
 cc = "1.0.90"
 
 [dev-dependencies]
-mantra-macros = { path = "../rust/mantra-macros", version = "0.8.0" }
+mantra-macros = { path = "../rust/mantra-macros", version = "0.10.0" }
 insta.workspace = true
 
 [features]

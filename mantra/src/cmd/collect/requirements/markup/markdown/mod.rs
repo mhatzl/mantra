@@ -244,14 +244,16 @@ fn extract_requirements(
     Ok(requirements)
 }
 
-fn starts_with_metadata_entry(node: Node) -> bool {
+fn starts_with_metadata_entry(node: Node, source: &str, source_index: &SourceIndex) -> bool {
     if let Some(item) = node.first_child()
         && let Some(paragraph) = item.first_child()
         && matches!(paragraph.data().value, NodeValue::Paragraph)
         && let Some(first_child) = paragraph.first_child()
     {
         match &first_child.data().value {
-            NodeValue::Text(_) => flattened_content(paragraph.children()).contains(':'),
+            NodeValue::Text(_) => {
+                flattened_content(paragraph.children(), source, source_index).contains(':')
+            }
             NodeValue::Strong => first_child.first_child().is_some_and(|key_node| {
                 matches!(
                     &key_node.data().value,
@@ -328,28 +330,7 @@ fn fill_req_body(
     source: &str,
     source_index: &SourceIndex,
 ) -> Result<(), anyhow::Error> {
-    let peeked_node = top_nodes.peek();
-
-    if peeked_node
-        .map(|n| {
-            if let NodeValue::List(list) = &n.data().value
-                && list.list_type == ListType::Bullet
-            {
-                true
-            } else {
-                false
-            }
-        })
-        .unwrap_or(false)
-    {
-        let node = top_nodes
-            .next()
-            .expect("Peek above ensures that there is a node");
-        let children = node.children().peekable();
-
-        let req_fields: ReqFields = extract_req_fields(children, source, source_index)
-            .context("Failed to extract requirement fields from the bullet list")?;
-
+    if let Some(req_fields) = extract_leading_metadata(top_nodes, source, source_index)? {
         requirement.deprecated = req_fields.deprecated;
         requirement.exclude = req_fields.exclude;
         requirement.manual_verification = req_fields.manual_verification;
@@ -391,6 +372,8 @@ fn extract_leading_metadata(
     top_nodes: &mut std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<Option<ReqFields>, anyhow::Error> {
     let Some(node) = top_nodes.peek() else {
         return Ok(None);
@@ -404,7 +387,7 @@ fn extract_leading_metadata(
         return Ok(None);
     }
 
-    if !starts_with_metadata_entry(*node) {
+    if !starts_with_metadata_entry(node, source, source_index) {
         bail!("Leading bullet list must contain key-value metadata.");
     }
 
@@ -412,7 +395,7 @@ fn extract_leading_metadata(
         .next()
         .expect("Peek above ensures that there is a node");
 
-    extract_req_fields(node.children().peekable())
+    extract_req_fields(node.children().peekable(), source, source_index)
         .context("Failed to extract requirement fields from the bullet list")
         .map(Some)
 }

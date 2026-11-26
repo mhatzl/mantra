@@ -36,13 +36,6 @@
         }
       ]
     },
-    "product_id": {
-      "description": "Optional product ID to specify the product the test runs are part of. If this field is not set, the ID of the product whose configuration included this schema is used.",
-      "type": [
-        "string",
-        "null"
-      ]
-    },
     "schema_version": {
       "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [

@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "media_type": {
-      "description": "Optional MIME/Media type of the general text added with this schema.\ne.g rationals and revision summary",
+      "description": "Optional MIME/Media type of the general text added with this schema.\ne.g rationales and revision summary",
       "anyOf": [
         {
           "$ref": "#/$defs/MediaType"
@@ -27,13 +27,6 @@
         {
           "type": "null"
         }
-      ]
-    },
-    "product_id": {
-      "description": "Optional product ID to specify the product the reviews are part of. If this field is not set, the ID of the product whose configuration included this schema is used.",
-      "type": [
-        "string",
-        "null"
       ]
     },
     "properties": {
@@ -107,7 +100,7 @@
             "format": "int64"
           }
         },
-        "rational": {
+        "rationale": {
           "description": "Mandatory comment explaining the change to the code coverage information.",
           "type": "string"
         }
@@ -115,7 +108,7 @@
       "additionalProperties": false,
       "required": [
         "numbers",
-        "rational"
+        "rationale"
       ]
     },
     "OverrideFileCoverage": {
@@ -181,7 +174,7 @@
           "description": "The new state that is set with this override.",
           "$ref": "#/$defs/TestCaseState"
         },
-        "rational": {
+        "rationale": {
           "description": "Mandatory comment explaining why the state is overriden via review.",
           "type": "string"
         }
@@ -189,7 +182,7 @@
       "additionalProperties": false,
       "required": [
         "new",
-        "rational"
+        "rationale"
       ]
     },
     "OverrideTestRun": {
@@ -358,7 +351,7 @@
           "description": "One or more requirement IDs to mark the related requirements as manually verified by a review.",
           "$ref": "#/$defs/OneOrMultRequirementIds"
         },
-        "rational": {
+        "rationale": {
           "description": "Mandatory comment explaining the manual verification.",
           "type": "string"
         }
@@ -366,7 +359,7 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "rational"
+        "rationale"
       ]
     }
   }

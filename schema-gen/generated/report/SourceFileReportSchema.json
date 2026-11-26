@@ -87,13 +87,13 @@
           "type": "integer",
           "format": "int64"
         },
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         }
       },
       "required": [
         "def_line",
-        "rational"
+        "rationale"
       ]
     },
     "FormattableContent": {
@@ -247,7 +247,7 @@
           ],
           "format": "int64"
         },
-        "rational": {
+        "rationale": {
           "$ref": "#/$defs/FormattableContent"
         },
         "review": {
@@ -263,7 +263,7 @@
       },
       "required": [
         "review",
-        "rational"
+        "rationale"
       ]
     },
     "ReviewReference": {

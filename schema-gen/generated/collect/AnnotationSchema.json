@@ -12,7 +12,7 @@
       }
     },
     "media_type": {
-      "description": "Optional MIME/Media type of the general text added with this schema.\ne.g exclusion rational\n\n**Note:** This has no affect on the MIME/Media types of the file content.\nThis is extracted based on the file extension.",
+      "description": "Optional MIME/Media type of the general text added with this schema.\ne.g exclusion rationale\n\n**Note:** This has no affect on the MIME/Media types of the file content.\nThis is extracted based on the file extension.",
       "anyOf": [
         {
           "$ref": "#/$defs/MediaType"
@@ -34,13 +34,6 @@
         {
           "type": "null"
         }
-      ]
-    },
-    "product_id": {
-      "description": "Optional product ID to specify the product the annotations are part of. If this field is not set, the ID of the product whose configuration included this schema is used.",
-      "type": [
-        "string",
-        "null"
       ]
     },
     "schema_version": {
@@ -143,15 +136,15 @@
           "description": "The kind of coverage exclusion.",
           "$ref": "#/$defs/CoverageExcludeKind"
         },
-        "rational": {
-          "description": "Mandatory rational on why the exclusion is acceptable.",
+        "rationale": {
+          "description": "Mandatory rationale on why the exclusion is acceptable.",
           "type": "string"
         }
       },
       "additionalProperties": false,
       "required": [
         "kind",
-        "rational"
+        "rationale"
       ]
     },
     "CoverageExcludeKind": {
