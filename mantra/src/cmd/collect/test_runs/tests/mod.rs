@@ -32,7 +32,7 @@ async fn detect_hierarchy_cycles(pool: MantraPool) {
         .await
         .expect("Collecting test data must not fail");
 
-    let collection_id = collection.collect_nr();
+    let collection_id = collection.collection_id();
 
     // now we need to manually insert a test run, because the schema does not allow cyclical test runs
     // by construction

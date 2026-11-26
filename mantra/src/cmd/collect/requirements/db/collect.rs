@@ -59,7 +59,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     }
 
     pub(crate) async fn update_req_dot_parent(&mut self) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         // Only update newly collected requirements that have dots '.' in their ID.
@@ -70,7 +70,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 and product_id = $2
                 and instr(id, '.') > 0
             ",
-            collect_nr,
+            collection_id,
             product_id
         )
         .fetch_all(self.connection_mut())
@@ -106,7 +106,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         and parent_product_id = $2
                         and parent_req_id = $4
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     record.id,
                     parent_id
@@ -164,7 +164,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         aspect = excluded.aspect
 
                     ",
-                        collect_nr,
+                        collection_id,
                         product_id,
                         record.id,
                         product_id,
@@ -200,7 +200,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         schema_hash: &FmtHash,
         req: &Requirement,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         if let Some(dupl_req) = sqlx::query!(
@@ -210,7 +210,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 where r.latest_collection = $1 and r.product_id = $2
                 and r.id = $3 and r.origin_hash = gj.hash
                 ",
-            collect_nr,
+            collection_id,
             product_id,
             req.id
         )
@@ -294,7 +294,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 data_hash = excluded.data_hash,
                 schema_hash = excluded.schema_hash
             ",
-            collect_nr,
+            collection_id,
             req.id,
             product_id,
             req.kind,
@@ -346,7 +346,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     req.id,
                     product_id,
                     key,
@@ -395,7 +395,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         optional = excluded.optional,
                         aspect = excluded.aspect
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     req.id,
                     parent_product_id,
@@ -451,7 +451,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         optional = excluded.optional,
                         aspect = excluded.aspect
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     req.id,
                     child_product_id,
@@ -494,7 +494,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     req.id,
                     replaced_req

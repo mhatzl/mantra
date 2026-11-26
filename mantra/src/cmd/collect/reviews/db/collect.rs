@@ -62,7 +62,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         review: &Review,
         schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         let collected_review_hash = sqlx::query!(
@@ -72,7 +72,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             where latest_collection = $1 and product_id = $2
             and name = $3
             ",
-            collect_nr,
+            collection_id,
             product_id,
             review.name
         )
@@ -147,7 +147,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 data_hash = excluded.data_hash,
                 schema_hash = excluded.schema_hash
             ",
-            collect_nr,
+            collection_id,
             product_id,
             review.name,
             utc_date,
@@ -183,7 +183,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 set
                     latest_collection = excluded.latest_collection
                 ",
-                collect_nr,
+                collection_id,
                 product_id,
                 review.name,
                 author
@@ -226,7 +226,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     review.name,
                     key,
@@ -270,7 +270,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         summary_hash = excluded.summary_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     review.name,
                     revision.number,
@@ -306,7 +306,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         set
                             latest_collection = excluded.latest_collection
                         ",
-                        collect_nr,
+                        collection_id,
                         product_id,
                         review.name,
                         revision.number,
@@ -402,7 +402,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                             and test_run_name = $3
                             and test_case_name = $4
                             ",
-                            collect_nr,
+                            collection_id,
                             product_id,
                             test_run_override.name,
                             test_case_override.name,
@@ -450,7 +450,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                                 state = excluded.state,
                                 rationale_hash = excluded.rationale_hash
                             ",
-                            collect_nr,
+                            collection_id,
                             product_id,
                             test_run_override.name,
                             test_case_override.name,
@@ -542,7 +542,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                                     and cov_filepath = $5
                                     and cov_line = $6
                                     ",
-                                    collect_nr,
+                                    collection_id,
                                     product_id,
                                     test_run_override.name,
                                     test_case_override.name,
@@ -600,7 +600,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                                     covered = excluded.covered,
                                     rationale_hash = excluded.rationale_hash
                                 ",
-                                collect_nr,
+                                collection_id,
                                 product_id,
                                 test_run_override.name,
                                 test_case_override.name,
@@ -701,7 +701,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                                 and cov_filepath = $4
                                 and cov_line = $5
                                 ",
-                                collect_nr,
+                                collection_id,
                                 product_id,
                                 test_run_override.name,
                                 filepath,
@@ -754,7 +754,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                                 covered = excluded.covered,
                                 rationale_hash = excluded.rationale_hash
                             ",
-                            collect_nr,
+                            collection_id,
                             product_id,
                             test_run_override.name,
                             review.name,
@@ -814,7 +814,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         req_id: &ReqId,
         rationale_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         let req_available = sqlx::query!(
@@ -856,7 +856,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     latest_collection = excluded.latest_collection,
                     rationale_hash = excluded.rationale_hash
                 ",
-                collect_nr,
+                collection_id,
                 product_id,
                 review_name,
                 req_id,
@@ -894,7 +894,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             .await
             .context("Failed to insert ignore content")?;
 
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id();
 
         sqlx::query!(
@@ -919,7 +919,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             set
                 latest_collection = excluded.latest_collection
         ",
-            collect_nr,
+            collection_id,
             product_id,
             review_name,
             entry_hash

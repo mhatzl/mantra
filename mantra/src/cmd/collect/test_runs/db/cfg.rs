@@ -44,7 +44,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             None
         };
 
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
         let path = test_run_cfg.path.as_str();
 
@@ -79,7 +79,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 origin_hash = excluded.origin_hash,
                 pattern = excluded.pattern
             ",
-            collect_nr,
+            collection_id,
             product_id,
             cfg_entry,
             path,
@@ -123,7 +123,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     cfg_entry,
                     key,
@@ -167,7 +167,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     cfg_entry,
                     key,

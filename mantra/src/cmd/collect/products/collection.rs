@@ -136,8 +136,8 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         self.collection.connection_mut()
     }
 
-    pub(crate) fn collect_nr(&self) -> i64 {
-        self.collection.collect_nr()
+    pub(crate) fn collection_id(&self) -> i64 {
+        self.collection.collection_id()
     }
 
     pub(crate) fn product_id(&self) -> &ProductId {
@@ -177,7 +177,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             .insert_collected_file(filepath, file_hash, content)
             .await?;
 
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
         let filepath = filepath.as_str();
 
@@ -200,7 +200,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             set
                 latest_collection = excluded.latest_collection
             ",
-            collect_nr,
+            collection_id,
             product_id,
             filepath
         )
@@ -233,7 +233,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     latest_collection = excluded.latest_collection,
                     file_hash = excluded.file_hash
                 ",
-                collect_nr,
+                collection_id,
                 product_id,
                 filepath,
                 hash
@@ -318,7 +318,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     }
 
     pub(crate) async fn new_collect_cfg(&mut self) -> Result<i64, anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id();
 
         let cfg_entry = sqlx::query!(
@@ -327,7 +327,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             from CollectConfigs
             where latest_collection = $1 and product_id = $2
             ",
-            collect_nr,
+            collection_id,
             product_id
         )
         .fetch_one(self.connection_mut())
@@ -357,7 +357,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             set
                 latest_collection = excluded.latest_collection
             ",
-            collect_nr,
+            collection_id,
             product_id,
             cfg_entry
         )
@@ -373,7 +373,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         cfg_entry: i64,
         schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id();
 
         sqlx::query!(
@@ -398,7 +398,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             set
                 latest_collection = excluded.latest_collection
             ",
-            collect_nr,
+            collection_id,
             product_id,
             schema_hash,
             cfg_entry
@@ -411,7 +411,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     }
 
     async fn remove_outdated_collect_configs(&mut self) -> Result<(), anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         sqlx::query!(

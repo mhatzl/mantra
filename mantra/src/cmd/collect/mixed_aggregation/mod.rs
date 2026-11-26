@@ -12,7 +12,7 @@ use crate::cmd::collect::Collection;
 impl<'db> Collection<'db> {
     /// Aggregates data that depends on collected data from more than one artifact category.
     pub(crate) async fn aggregate_mixed(&mut self) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
 
         let latest_collected_requirements_nr = sqlx::query!(
             r#"
@@ -47,9 +47,9 @@ impl<'db> Collection<'db> {
         .context("Querying latest collection updating reviews")?
         .and_then(|r| r.latest_collection);
 
-        let requirements_collected = latest_collected_requirements_nr == Some(collect_nr);
-        let annotations_collected = latest_collected_annotations_nr == Some(collect_nr);
-        let reviews_collected = latest_collected_review_nr == Some(collect_nr);
+        let requirements_collected = latest_collected_requirements_nr == Some(collection_id);
+        let annotations_collected = latest_collected_annotations_nr == Some(collection_id);
+        let reviews_collected = latest_collected_review_nr == Some(collection_id);
 
         // Note: Order is important, because later queries build on updated tables
 

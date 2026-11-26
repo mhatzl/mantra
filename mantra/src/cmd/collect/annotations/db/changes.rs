@@ -4,7 +4,7 @@ use crate::cmd::collect::{collection::Collection, products::collection::ProductC
 
 impl<'db, 'c> ProductCollection<'db, 'c> {
     pub(crate) async fn remove_outdated_annotation_parts(&mut self) -> Result<(), anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         sqlx::query!(

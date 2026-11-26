@@ -4,7 +4,7 @@ use crate::cmd::collect::Collection;
 
 impl<'db> Collection<'db> {
     pub(crate) async fn aggregate_annotations_data(&mut self) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
 
         let latest_collected_annotations_nr = sqlx::query!(
             r#"
@@ -19,7 +19,7 @@ impl<'db> Collection<'db> {
 
         // if there is no annotation data, we still must ensure that aggragation tables get cleared
         if latest_collected_annotations_nr.is_some()
-            && latest_collected_annotations_nr != Some(collect_nr)
+            && latest_collected_annotations_nr != Some(collection_id)
         {
             log::info!("No annotation data collected, skipping annotation aggregation");
 

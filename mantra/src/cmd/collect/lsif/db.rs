@@ -20,25 +20,25 @@ impl<'db> Collection<'db> {
     pub(super) async fn elements_missing_idents(
         &mut self,
     ) -> Result<Vec<IdentMissingElement>, anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id();
 
         let records = sqlx::query!(
             r#"
             select pf.filepath as "filepath: Filepath", pf.file_hash, el.definition_line
             from Elements el, ProductRelatedFiles pf
-            where pf.last_collect_nr = $1 and pf.product_id = $2
+            where pf.last_collection_id = $1 and pf.product_id = $2
             and pf.file_hash = el.file_hash
             and not exists (
                 select *
                 from ElementIdents ei
-                where ei.last_collect_nr = $1 and ei.product_id = $2
+                where ei.last_collection_id = $1 and ei.product_id = $2
                 and ei.filepath = pf.filepath
                 and ei.file_hash = pf.file_hash
                 and ei.definition_line = el.definition_line
             )
             "#,
-            collect_nr,
+            collection_id,
             product_id
         )
         .fetch_all(self.connection_mut())
@@ -58,7 +58,7 @@ impl<'db> Collection<'db> {
         &mut self,
         elements: Vec<ElementIdent>,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id();
 
         Ok(())

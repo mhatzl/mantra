@@ -8,7 +8,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         &mut self,
         product: &Product,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = &product.id;
 
         let data_hash = FmtHash::new_serialized(product);
@@ -64,7 +64,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 description_hash = excluded.description_hash,
                 data_hash = excluded.data_hash
             ",
-            collect_nr,
+            collection_id,
             product_id,
             product.name,
             product.base,
@@ -109,7 +109,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     key,
                     hash
@@ -151,7 +151,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         entry_number = excluded.entry_number
                     ",
-                    collect_nr,
+                    collection_id,
                     product.id,
                     raw_mime,
                     index

@@ -88,7 +88,7 @@ impl<'db> Collection<'db> {
     }
 
     async fn update_req_verification_states(&mut self) -> Result<(), anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
 
         let req_verified_nr = RequirementState::Verified.as_number();
         let req_failed_nr = RequirementState::Failed.as_number();

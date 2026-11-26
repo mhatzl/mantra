@@ -346,7 +346,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Failed to update ResolvedTestCaseLineCoverage")?;
 
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
 
         sqlx::query!(
             "

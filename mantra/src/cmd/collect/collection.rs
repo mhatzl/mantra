@@ -103,7 +103,7 @@ impl<'db> Collection<'db> {
     }
 
     pub(super) async fn remove_outdated_content(&mut self) -> Result<(), anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
 
         sqlx::query!(
             "
@@ -294,7 +294,7 @@ impl<'db> Collection<'db> {
         self.transaction.as_mut()
     }
 
-    pub(super) fn collect_nr(&self) -> i64 {
+    pub(super) fn collection_id(&self) -> i64 {
         self.id
     }
 
@@ -306,7 +306,7 @@ impl<'db> Collection<'db> {
         &mut self,
         content: &serde_json::Value,
     ) -> Result<FmtHash, anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
         let hash = FmtHash::new_serialized(content);
 
         sqlx::query!(
@@ -340,7 +340,7 @@ impl<'db> Collection<'db> {
         &mut self,
         content: &String,
     ) -> Result<FmtHash, anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
 
         let hash = FmtHash::new(content);
 
@@ -385,7 +385,7 @@ impl<'db> Collection<'db> {
     ) -> Result<MediaType, anyhow::Error> {
         let media_type = MediaType::from_rel_path(filepath);
         let filepath = filepath.as_str();
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
 
         if let Some(hash) = file_hash
             && let Some(some_content) = content
@@ -422,7 +422,7 @@ impl<'db> Collection<'db> {
                     -- we take the one that is not null
                     content = coalesce(excluded.content, FileHashes.content)
                 ",
-                collect_nr,
+                collection_id,
                 hash,
                 content
             )
@@ -436,7 +436,7 @@ impl<'db> Collection<'db> {
                 where latest_collection = $1 and filepath = $2
                 and file_hash is not null and file_hash != $3
                 ",
-                collect_nr,
+                collection_id,
                 filepath,
                 hash
             )
@@ -472,7 +472,7 @@ impl<'db> Collection<'db> {
                     set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     filepath,
                     hash
                 )
@@ -504,7 +504,7 @@ impl<'db> Collection<'db> {
                     else excluded.file_hash
                 end
             ",
-            collect_nr,
+            collection_id,
             filepath,
             file_hash
         )
@@ -541,7 +541,7 @@ impl<'db> Collection<'db> {
                         latest_collection = excluded.latest_collection,
                         entry_number = excluded.entry_number
                     ",
-                    collect_nr,
+                    collection_id,
                     filepath,
                     raw_mime,
                     index
@@ -593,7 +593,7 @@ impl<'db> Collection<'db> {
         schema_hash: &FmtHash,
         filepath: &RelativePath,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let filepath = filepath.as_str();
 
         sqlx::query!(
@@ -615,7 +615,7 @@ impl<'db> Collection<'db> {
             set
                 latest_collection = excluded.latest_collection
             ",
-            collect_nr,
+            collection_id,
             schema_hash,
             filepath
         )
@@ -630,7 +630,7 @@ impl<'db> Collection<'db> {
         &mut self,
         schema_hash: &FmtHash,
     ) -> Result<bool, anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
 
         Ok(sqlx::query!(
             "
@@ -648,7 +648,7 @@ impl<'db> Collection<'db> {
     }
 
     async fn insert_schema<S: Schema>(&mut self, schema: &S) -> Result<FmtHash, anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
         let schema_hash = FmtHash::new_serialized(schema);
 
         let origin_hash = if let Some(origin_value) = schema.origin() {

@@ -4,7 +4,7 @@ use crate::cmd::collect::Collection;
 
 impl<'db> Collection<'db> {
     pub(crate) async fn aggregate_requirements_data(&mut self) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
 
         let latest_requirements_collection = sqlx::query!(
             r#"
@@ -19,7 +19,7 @@ impl<'db> Collection<'db> {
 
         // if there is no requirement data, we still must ensure that aggragation tables get cleared
         if latest_requirements_collection.is_some()
-            && latest_requirements_collection != Some(collect_nr)
+            && latest_requirements_collection != Some(collection_id)
         {
             log::info!("No requirement data collected, skipping requirement aggregation");
 

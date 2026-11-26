@@ -47,7 +47,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             }
         }
 
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         let schema_collected_for_product = sqlx::query!(
@@ -57,7 +57,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             where latest_collection = $1 and product_id = $2
             and schema_hash = $3
             ",
-            collect_nr,
+            collection_id,
             product_id,
             schema_hash,
         )
@@ -115,7 +115,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     schema_hash,
                     filepath
@@ -136,7 +136,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     ) -> Result<(), anyhow::Error> {
         // TODO: don't return on first error
 
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
         let filepath = file_annotations.filepath.as_str();
         let file_hash = &file_annotations.file_hash;
@@ -151,7 +151,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             and pa.filepath = hf.filepath
             and hf.file_hash = $2
             ",
-            collect_nr,
+            collection_id,
             file_hash
         )
         .fetch_optional(self.connection_mut())
@@ -204,7 +204,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         file_hash = excluded.file_hash,
                         ident = excluded.ident
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     filepath,
                     file_annotations.file_hash,
@@ -252,7 +252,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         element: &Element,
     ) -> Result<(), anyhow::Error> {
         let kind = element.kind.as_nr();
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
 
         sqlx::query!(
             "
@@ -284,7 +284,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 kind = excluded.kind,
                 content_hash = excluded.content_hash
             ",
-            collect_nr,
+            collection_id,
             element.name,
             file_hash,
             element.definition_line,
@@ -306,7 +306,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         trace: &Trace,
     ) -> Result<(), anyhow::Error> {
         let kind = trace.kind.as_number();
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
 
         if sqlx::query!(
             "
@@ -315,7 +315,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             where latest_collection = $1
             and file_hash = $2 and line = $3
             ",
-            collect_nr,
+            collection_id,
             file_hash,
             trace.line
         )
@@ -356,7 +356,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 latest_collection = excluded.latest_collection,
                 kind = excluded.kind
             ",
-            collect_nr,
+            collection_id,
             file_hash,
             trace.line,
             kind
@@ -392,7 +392,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     file_hash,
                     trace.line,
                     prop.0,
@@ -426,7 +426,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     do update set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     pid,
                     traced_req.id,
                     file_hash,
@@ -456,7 +456,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     do update set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     traced_req.id,
                     file_hash,
                     trace.line
@@ -500,7 +500,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                             kind = excluded.kind,
                             content_hash = excluded.content_hash
                         ",
-                        collect_nr,
+                        collection_id,
                         file_hash,
                         trace.line,
                         code_block.span.start,
@@ -536,7 +536,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         do update set
                             latest_collection = excluded.latest_collection
                         ",
-                        collect_nr,
+                        collection_id,
                         file_hash,
                         trace.line,
                         def_line
@@ -561,7 +561,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         file_hash: &FmtHash,
         coverage_exclude: &CoverageExclude,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let rationale_hash = self
             .insert_general_text(&coverage_exclude.rationale)
             .await
@@ -591,7 +591,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         end_line = excluded.end_line,
                         rationale_hash = excluded.rationale_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     file_hash,
                     start,
                     end,
@@ -621,7 +621,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         rationale_hash = excluded.rationale_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     file_hash,
                     line,
                     rationale_hash

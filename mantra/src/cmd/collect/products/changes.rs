@@ -4,7 +4,7 @@ use crate::cmd::collect::Collection;
 
 impl<'db> Collection<'db> {
     pub(crate) async fn remove_outdated_products(&mut self) -> Result<(), anyhow::Error> {
-        let collection_id = self.collect_nr();
+        let collection_id = self.collection_id();
 
         sqlx::query!(
             "

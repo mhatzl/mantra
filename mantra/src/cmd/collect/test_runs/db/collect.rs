@@ -12,7 +12,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         test_run_schema: &TestRunSchema,
         schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         let schema_collected = self.schema_collected(schema_hash).await?;
@@ -111,7 +111,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     parent,
                     test_run.name
@@ -130,7 +130,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         test_run: &TestRun,
         schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
-        let collect_nr = self.collect_nr();
+        let collection_id = self.collection_id();
         let product_id = self.product_id().clone();
 
         let collected_test_run_hash = sqlx::query!(
@@ -140,7 +140,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             where latest_collection = $1 and product_id = $2
             and name = $3
             ",
-            collect_nr,
+            collection_id,
             product_id,
             test_run.name,
         )
@@ -220,7 +220,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 data_hash = excluded.data_hash,
                 schema_hash = excluded.schema_hash
             ",
-            collect_nr,
+            collection_id,
             product_id,
             test_run.name,
             utc_date,
@@ -263,7 +263,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         value_hash = excluded.value_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     prop.0,
@@ -307,7 +307,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         summary_hash = excluded.summary_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     revision.number,
@@ -343,7 +343,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         set
                             latest_collection = excluded.latest_collection
                         ",
-                        collect_nr,
+                        collection_id,
                         product_id,
                         test_run.name,
                         revision.number,
@@ -379,7 +379,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                 set
                     latest_collection = excluded.latest_collection
                 ",
-                collect_nr,
+                collection_id,
                 product_id,
                 test_run.name,
                 child_test_run.name
@@ -431,7 +431,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         latest_collection = excluded.latest_collection,
                         log_hash = excluded.log_hash
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     log_src,
@@ -486,7 +486,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         cov_file_hash = excluded.cov_file_hash,
                         hits = excluded.hits
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     filepath,
@@ -554,7 +554,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     utc_date = excluded.utc_date,
                     duration_sec = excluded.duration_sec
                 ",
-                collect_nr,
+                collection_id,
                 product_id,
                 test_run.name,
                 test_case.name,
@@ -598,7 +598,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     set
                         latest_collection = excluded.latest_collection
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     test_case.name,
@@ -655,7 +655,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                             latest_collection = excluded.latest_collection,
                             value_hash = excluded.value_hash
                         ",
-                        collect_nr,
+                        collection_id,
                         product_id,
                         test_run.name,
                         test_case.name,
@@ -715,7 +715,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                             latest_collection = excluded.latest_collection,
                             log_hash = excluded.log_hash
                         ",
-                        collect_nr,
+                        collection_id,
                         product_id,
                         test_run.name,
                         test_case.name,
@@ -773,7 +773,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         file_hash = excluded.file_hash,
                         line = excluded.line
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     test_case.name,
@@ -831,7 +831,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                             latest_collection = excluded.latest_collection,
                             value_hash = excluded.value_hash
                         ",
-                        collect_nr,
+                        collection_id,
                         product_id,
                         test_run.name,
                         test_case.name,
@@ -895,7 +895,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         cov_file_hash = excluded.cov_file_hash,
                         hits = excluded.hits
                     ",
-                    collect_nr,
+                    collection_id,
                     product_id,
                     test_run.name,
                     test_case.name,
