@@ -6,7 +6,7 @@ impl<'db> Collection<'db> {
     pub(crate) async fn aggregate_annotations_data(&mut self) -> Result<(), anyhow::Error> {
         let collection_id = self.collection_id();
 
-        let latest_collected_annotations_nr = sqlx::query!(
+        let latest_annotation_collection_id = sqlx::query!(
             r#"
             select max(latest_collection) as "latest_collection:i64"
             from ProductAnnotationSources
@@ -18,8 +18,8 @@ impl<'db> Collection<'db> {
         .and_then(|r| r.latest_collection);
 
         // if there is no annotation data, we still must ensure that aggragation tables get cleared
-        if latest_collected_annotations_nr.is_some()
-            && latest_collected_annotations_nr != Some(collection_id)
+        if latest_annotation_collection_id.is_some()
+            && latest_annotation_collection_id != Some(collection_id)
         {
             log::info!("No annotation data collected, skipping annotation aggregation");
 

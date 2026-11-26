@@ -7,12 +7,12 @@ impl<'db> Collection<'db> {
     pub(super) async fn update_indirect_req_verification_states(
         &mut self,
     ) -> Result<(), anyhow::Error> {
-        let req_verified_nr = RequirementState::Verified.as_number();
-        let req_failed_nr = RequirementState::Failed.as_number();
-        let req_skipped_nr = RequirementState::Skipped.as_number();
-        let req_satisfied_nr = RequirementState::Satisfied.as_number();
-        let req_unknown_nr = RequirementState::Unknown.as_number();
-        let req_partially_verified_nr = RequirementState::PartiallyVerified.as_number();
+        let req_verified_number = RequirementState::Verified.as_number();
+        let req_failed_number = RequirementState::Failed.as_number();
+        let req_skipped_number = RequirementState::Skipped.as_number();
+        let req_satisfied_number = RequirementState::Satisfied.as_number();
+        let req_unknown_number = RequirementState::Unknown.as_number();
+        let req_partially_verified_number = RequirementState::PartiallyVerified.as_number();
 
         sqlx::query!(
             "
@@ -217,10 +217,10 @@ impl<'db> Collection<'db> {
                 state
             from StatesOfReqWithOnlyOptionalChildren
             ",
-            req_verified_nr,
-            req_failed_nr,
-            req_satisfied_nr,
-            req_unknown_nr
+            req_verified_number,
+            req_failed_number,
+            req_satisfied_number,
+            req_unknown_number
         )
         .execute(self.connection_mut())
         .await
@@ -259,7 +259,7 @@ impl<'db> Collection<'db> {
             select product_id, req_id
             from FailedRequirements
             ",
-            req_verified_nr
+            req_verified_number
         )
         .execute(self.connection_mut())
         .await
@@ -365,7 +365,7 @@ impl<'db> Collection<'db> {
             where product_id != child_product_id
             or req_id != child_req_id
             ",
-            req_skipped_nr
+            req_skipped_number
         )
         .execute(self.connection_mut())
         .await
@@ -495,8 +495,8 @@ impl<'db> Collection<'db> {
             where product_id != child_product_id
             or req_id != child_req_id
             ",
-            req_satisfied_nr,
-            req_unknown_nr
+            req_satisfied_number,
+            req_unknown_number
         )
         .execute(self.connection_mut())
         .await
@@ -618,11 +618,11 @@ impl<'db> Collection<'db> {
                 end
             from UsableNonLeafRequirements r
             ",
-            req_verified_nr,
-            req_failed_nr,
-            req_skipped_nr,
-            req_unknown_nr,
-            req_partially_verified_nr
+            req_verified_number,
+            req_failed_number,
+            req_skipped_number,
+            req_unknown_number,
+            req_partially_verified_number
         )
         .execute(self.connection_mut())
         .await.context("Failed to update IndirectRequirementVerificationStates")?;

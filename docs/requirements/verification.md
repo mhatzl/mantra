@@ -142,7 +142,7 @@ If a file hash is not provided for verification results and code coverage metric
 For the trace and code coverage mapping to work, the filepaths of traces and coverage data must use the same relative path origin.
 Storing filepaths as absolute paths would prevent the database or reports from being portable.
 
-#### `verification.coverage.trace_mapping.line_nr`: Line numbering
+#### `verification.coverage.trace_mapping.line_number`: Line numbering
 
 The line numbers for coverage data must start at one for the first line
 to match with line numbers of traces.

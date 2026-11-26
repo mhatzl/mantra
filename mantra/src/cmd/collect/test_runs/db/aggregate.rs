@@ -6,7 +6,7 @@ impl<'db> Collection<'db> {
     pub(crate) async fn aggregate_test_run_data(&mut self) -> Result<(), anyhow::Error> {
         let collection_id = self.collection_id();
 
-        let latest_collected_tests_nr = sqlx::query!(
+        let latest_verification_collection_id = sqlx::query!(
             r#"
             select max(latest_collection) as "latest_collection:i64"
             from TestRuns
@@ -18,7 +18,9 @@ impl<'db> Collection<'db> {
         .and_then(|r| r.latest_collection);
 
         // if there is no test run data, we still must ensure that aggragation tables get cleared
-        if latest_collected_tests_nr.is_some() && latest_collected_tests_nr != Some(collection_id) {
+        if latest_verification_collection_id.is_some()
+            && latest_verification_collection_id != Some(collection_id)
+        {
             log::info!("No test data collected, skipping test aggregation");
 
             return Ok(());

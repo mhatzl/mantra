@@ -305,7 +305,7 @@ pub enum CodeBlockKind {
 }
 
 impl CodeBlockKind {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -417,7 +417,7 @@ pub enum ElementKind {
 }
 
 impl ElementKind {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }

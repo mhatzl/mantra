@@ -41,11 +41,11 @@ pub(super) async fn collect<'db, 'c>(
         return Ok(());
     }
 
-    for (cfg_nr, cfg) in cfgs {
+    for (cfg_entry, cfg) in cfgs {
         match cfg.source {
             TestRunSourceVariant::WellKnown { test, coverage } => collect_well_known(
                 collection,
-                cfg_nr,
+                cfg_entry,
                 &cfg.path,
                 cfg.pattern.as_deref(),
                 test,
@@ -56,7 +56,7 @@ pub(super) async fn collect<'db, 'c>(
                 format!("Failed collecting well-known test data from '{}'", cfg.path)
             })?,
             TestRunSourceVariant::Schema => {
-                collect_schema(collection, cfg_nr, &cfg.path, cfg.pattern.as_deref())
+                collect_schema(collection, cfg_entry, &cfg.path, cfg.pattern.as_deref())
                     .await
                     .with_context(|| {
                         format!(
@@ -74,7 +74,7 @@ pub(super) async fn collect<'db, 'c>(
 #[allow(clippy::too_many_arguments)]
 async fn collect_well_known<'db, 'c>(
     collection: &mut ProductCollection<'db, 'c>,
-    cfg_nr: i64,
+    cfg_entry: i64,
     path: &RelativePath,
     pattern: Option<&str>,
     test: WellKnownTest,
@@ -242,7 +242,7 @@ async fn collect_well_known<'db, 'c>(
     };
 
     let schema_hash = collection
-        .insert_schema_multi_sources(&test_run_schema, &schema_sources, cfg_nr)
+        .insert_schema_multi_sources(&test_run_schema, &schema_sources, cfg_entry)
         .await?;
 
     collection
@@ -366,7 +366,7 @@ struct SentSchemaData {
 
 async fn collect_schema<'db, 'c>(
     collection: &mut ProductCollection<'db, 'c>,
-    cfg_nr: i64,
+    cfg_entry: i64,
     path: &RelativePath,
     pattern: Option<&str>,
 ) -> Result<(), anyhow::Error> {
@@ -441,7 +441,7 @@ async fn collect_schema<'db, 'c>(
             })?;
 
         let schema_hash = collection
-            .insert_schema_single_sources(&sent_data.schema, &sent_data.filepath, cfg_nr)
+            .insert_schema_single_sources(&sent_data.schema, &sent_data.filepath, cfg_entry)
             .await?;
 
         collection

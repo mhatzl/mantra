@@ -251,7 +251,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         file_hash: &FmtHash,
         element: &Element,
     ) -> Result<(), anyhow::Error> {
-        let kind = element.kind.as_nr();
+        let kind = element.kind.as_number();
         let collection_id = self.collection_id();
 
         sqlx::query!(
@@ -470,7 +470,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         if let Some(related_code) = &trace.related_code {
             match related_code {
                 TraceRelatedCodeVariant::CodeBlock(code_block) => {
-                    let kind = code_block.kind.as_nr();
+                    let kind = code_block.kind.as_number();
 
                     sqlx::query!(
                         "

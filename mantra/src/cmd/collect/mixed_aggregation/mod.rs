@@ -14,7 +14,7 @@ impl<'db> Collection<'db> {
     pub(crate) async fn aggregate_mixed(&mut self) -> Result<(), anyhow::Error> {
         let collection_id = self.collection_id();
 
-        let latest_collected_requirements_nr = sqlx::query!(
+        let latest_requirement_collection_id = sqlx::query!(
             r#"
             select max(latest_collection) as "latest_collection:i64"
             from Requirements
@@ -25,7 +25,7 @@ impl<'db> Collection<'db> {
         .context("Querying latest collection updating requirements")?
         .and_then(|r| r.latest_collection);
 
-        let latest_collected_annotations_nr = sqlx::query!(
+        let latest_annotation_collection_id = sqlx::query!(
             r#"
             select max(latest_collection) as "latest_collection:i64"
             from ProductAnnotationSources
@@ -36,7 +36,7 @@ impl<'db> Collection<'db> {
         .context("Querying latest collection updating annotations")?
         .and_then(|r| r.latest_collection);
 
-        let latest_collected_review_nr = sqlx::query!(
+        let latest_review_collection_id = sqlx::query!(
             r#"
             select max(latest_collection) as "latest_collection:i64"
             from Reviews
@@ -47,9 +47,9 @@ impl<'db> Collection<'db> {
         .context("Querying latest collection updating reviews")?
         .and_then(|r| r.latest_collection);
 
-        let requirements_collected = latest_collected_requirements_nr == Some(collection_id);
-        let annotations_collected = latest_collected_annotations_nr == Some(collection_id);
-        let reviews_collected = latest_collected_review_nr == Some(collection_id);
+        let requirements_collected = latest_requirement_collection_id == Some(collection_id);
+        let annotations_collected = latest_annotation_collection_id == Some(collection_id);
+        let reviews_collected = latest_review_collection_id == Some(collection_id);
 
         // Note: Order is important, because later queries build on updated tables
 

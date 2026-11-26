@@ -12,13 +12,13 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         let mut collected_cfgs = Vec::with_capacity(cfgs.capacity());
 
         for cfg in cfgs {
-            let cfg_nr = self.new_collect_cfg().await?;
+            let cfg_entry = self.new_collect_cfg().await?;
 
-            self.insert_requirement_cfg(&cfg, cfg_nr)
+            self.insert_requirement_cfg(&cfg, cfg_entry)
                 .await
                 .context("Inserting requirement config")?;
 
-            collected_cfgs.push((cfg_nr, cfg));
+            collected_cfgs.push((cfg_entry, cfg));
         }
 
         Ok(collected_cfgs)

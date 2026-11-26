@@ -10,13 +10,13 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         let mut collected_cfgs = Vec::with_capacity(cfgs.capacity());
 
         for cfg in cfgs {
-            let cfg_nr = self.new_collect_cfg().await?;
+            let cfg_entry = self.new_collect_cfg().await?;
 
-            self.insert_annotation_cfg(&cfg, cfg_nr)
+            self.insert_annotation_cfg(&cfg, cfg_entry)
                 .await
                 .context("Inserting annotation config")?;
 
-            collected_cfgs.push((cfg_nr, cfg));
+            collected_cfgs.push((cfg_entry, cfg));
         }
 
         Ok(collected_cfgs)
@@ -25,7 +25,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     async fn insert_annotation_cfg(
         &mut self,
         annotation_cfg: &CollectAnnotationsConfig,
-        cfg_nr: i64,
+        cfg_entry: i64,
     ) -> Result<(), anyhow::Error> {
         let source_value = serde_json::to_value(annotation_cfg.source)?;
         let source_hash = self
@@ -81,7 +81,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
             ",
             collection_id,
             product_id,
-            cfg_nr,
+            cfg_entry,
             path,
             source_hash,
             origin_hash,
@@ -125,7 +125,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     ",
                     collection_id,
                     product_id,
-                    cfg_nr,
+                    cfg_entry,
                     key,
                     value_hash
                 )

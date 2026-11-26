@@ -252,14 +252,14 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         &mut self,
         schema: &S,
         filepath: &RelativePath,
-        cfg_nr: i64,
+        cfg_entry: i64,
     ) -> Result<FmtHash, anyhow::Error> {
         let schema_hash = self
             .collection
             .insert_schema_single_source(schema, filepath)
             .await?;
 
-        self.insert_cfg_collected_schema(cfg_nr, &schema_hash)
+        self.insert_cfg_collected_schema(cfg_entry, &schema_hash)
             .await?;
 
         Ok(schema_hash)
@@ -269,14 +269,14 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         &mut self,
         schema: &S,
         filepaths: &[RelativePathBuf],
-        cfg_nr: i64,
+        cfg_entry: i64,
     ) -> Result<FmtHash, anyhow::Error> {
         let schema_hash = self
             .collection
             .insert_schema_multi_sources(schema, filepaths)
             .await?;
 
-        self.insert_cfg_collected_schema(cfg_nr, &schema_hash)
+        self.insert_cfg_collected_schema(cfg_entry, &schema_hash)
             .await?;
 
         Ok(schema_hash)
@@ -286,11 +286,11 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     pub(crate) async fn insert_schema_no_source<S: Schema>(
         &mut self,
         schema: &S,
-        cfg_nr: i64,
+        cfg_entry: i64,
     ) -> Result<FmtHash, anyhow::Error> {
         let schema_hash = self.collection.insert_schema_no_source(schema).await?;
 
-        self.insert_cfg_collected_schema(cfg_nr, &schema_hash)
+        self.insert_cfg_collected_schema(cfg_entry, &schema_hash)
             .await?;
 
         Ok(schema_hash)
@@ -301,13 +301,14 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
         &mut self,
         schema_hash: &FmtHash,
         filepath: &RelativePath,
-        cfg_nr: i64,
+        cfg_entry: i64,
     ) -> Result<(), anyhow::Error> {
         self.collection
             .insert_schema_source(schema_hash, filepath)
             .await?;
 
-        self.insert_cfg_collected_schema(cfg_nr, schema_hash).await
+        self.insert_cfg_collected_schema(cfg_entry, schema_hash)
+            .await
     }
 
     pub(crate) async fn schema_collected(

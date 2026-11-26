@@ -441,9 +441,9 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing FailedTestRuns")?;
 
-        let passed_test_nr = TestState::Passed.as_number();
-        let skipped_test_nr = TestState::Skipped.as_number();
-        let obsolete_test_nr = TestState::Obsolete.as_number();
+        let passed_test_number = TestState::Passed.as_number();
+        let skipped_test_number = TestState::Skipped.as_number();
+        let obsolete_test_number = TestState::Obsolete.as_number();
 
         sqlx::query!(
             "
@@ -484,9 +484,9 @@ impl<'db> Collection<'db> {
                 test_run_name
             from IndirectFailedTestRun
             ",
-            passed_test_nr,
-            skipped_test_nr,
-            obsolete_test_nr
+            passed_test_number,
+            skipped_test_number,
+            obsolete_test_number
         )
         .execute(self.connection_mut())
         .await?;
@@ -504,7 +504,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing SkippedTestRuns")?;
 
-        let skipped_test_nr = TestCaseState::Skipped.as_number();
+        let skipped_test_number = TestCaseState::Skipped.as_number();
 
         sqlx::query!(
             "
@@ -556,7 +556,7 @@ impl<'db> Collection<'db> {
                 test_run_name
             from FailedTestRuns
             ",
-            skipped_test_nr
+            skipped_test_number
         )
         .execute(self.connection_mut())
         .await?;
@@ -574,7 +574,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing PassedTestRuns")?;
 
-        let passed_test_nr = TestCaseState::Passed.as_number();
+        let passed_test_number = TestCaseState::Passed.as_number();
 
         sqlx::query!(
             "
@@ -638,7 +638,7 @@ impl<'db> Collection<'db> {
                 from SkippedTestRuns
             )
             ",
-            passed_test_nr
+            passed_test_number
         )
         .execute(self.connection_mut())
         .await?;

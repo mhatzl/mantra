@@ -54,7 +54,7 @@ pub(super) trait SingleFileCollectable<'db, 'c, T> {
 
 struct SentData<T: Schema> {
     schema: T,
-    cfg_nr: i64,
+    cfg_entry: i64,
     filepath: RelativePathBuf,
     file_hash: FmtHash,
     content: String,
@@ -78,7 +78,7 @@ impl<'db, 'c, T: Schema + Send + 'static, C: SingleFileCollectable<'db, 'c, T> +
         let root = abs_cfg_file_dir_path.clone();
         let schema_collection = tokio::spawn(async move {
             let mut task_set: JoinSet<Result<(), anyhow::Error>> = JoinSet::new();
-            for (cfg_nr, cfg) in cfgs {
+            for (cfg_entry, cfg) in cfgs {
                 let schema_sender = schema_tx.clone();
                 let root_path = root.clone();
                 let start_path = cfg.path().to_logical_path(&root);
@@ -114,7 +114,7 @@ impl<'db, 'c, T: Schema + Send + 'static, C: SingleFileCollectable<'db, 'c, T> +
                                         Ok(Some(schema)) => {
                                             let data = SentData {
                                                 schema,
-                                                cfg_nr,
+                                                cfg_entry,
                                                 filepath: rel_filepath,
                                                 file_hash,
                                                 content,
@@ -165,7 +165,7 @@ impl<'db, 'c, T: Schema + Send + 'static, C: SingleFileCollectable<'db, 'c, T> +
                 .insert_schema_single_sources(
                     &sent_data.schema,
                     &sent_data.filepath,
-                    sent_data.cfg_nr,
+                    sent_data.cfg_entry,
                 )
                 .await?;
 

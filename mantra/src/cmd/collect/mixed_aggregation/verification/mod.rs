@@ -50,7 +50,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing FailedRequirements")?;
 
-        let req_failed_nr = RequirementState::Failed.as_number();
+        let req_failed_number = RequirementState::Failed.as_number();
 
         sqlx::query!(
             "
@@ -79,7 +79,7 @@ impl<'db> Collection<'db> {
                 and dsi.state = $1
             )
             ",
-            req_failed_nr
+            req_failed_number
         )
         .execute(self.connection_mut())
         .await?;
@@ -90,14 +90,14 @@ impl<'db> Collection<'db> {
     async fn update_req_verification_states(&mut self) -> Result<(), anyhow::Error> {
         let collection_id = self.collection_id();
 
-        let req_verified_nr = RequirementState::Verified.as_number();
-        let req_failed_nr = RequirementState::Failed.as_number();
-        let req_skipped_nr = RequirementState::Skipped.as_number();
-        let req_satisfied_nr = RequirementState::Satisfied.as_number();
-        let req_unknown_nr = RequirementState::Unknown.as_number();
-        let req_deprecated_nr = RequirementState::Deprecated.as_number();
-        let req_excluded_nr = RequirementState::Excluded.as_number();
-        let req_partially_verified_nr = RequirementState::PartiallyVerified.as_number();
+        let req_verified_number = RequirementState::Verified.as_number();
+        let req_failed_number = RequirementState::Failed.as_number();
+        let req_skipped_number = RequirementState::Skipped.as_number();
+        let req_satisfied_number = RequirementState::Satisfied.as_number();
+        let req_unknown_number = RequirementState::Unknown.as_number();
+        let req_deprecated_number = RequirementState::Deprecated.as_number();
+        let req_excluded_number = RequirementState::Excluded.as_number();
+        let req_partially_verified_number = RequirementState::PartiallyVerified.as_number();
         let req_draft_number = RequirementState::Draft.as_number();
 
         sqlx::query!(
@@ -230,14 +230,14 @@ impl<'db> Collection<'db> {
                 state = excluded.state
             ",
             collection_id,
-            req_verified_nr,
-            req_failed_nr,
-            req_skipped_nr,
-            req_unknown_nr,
-            req_deprecated_nr,
-            req_excluded_nr,
-            req_satisfied_nr,
-            req_partially_verified_nr,
+            req_verified_number,
+            req_failed_number,
+            req_skipped_number,
+            req_unknown_number,
+            req_deprecated_number,
+            req_excluded_number,
+            req_satisfied_number,
+            req_partially_verified_number,
             req_draft_number
         )
         .execute(self.connection_mut())
@@ -267,7 +267,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing VerifiedRequirements")?;
 
-        let req_verified_nr = RequirementState::Verified.as_number();
+        let req_verified_number = RequirementState::Verified.as_number();
 
         sqlx::query!(
             "
@@ -281,7 +281,7 @@ impl<'db> Collection<'db> {
             from RequirementVerificationStates rs
             where rs.state == $1
             ",
-            req_verified_nr
+            req_verified_number
         )
         .execute(self.connection_mut())
         .await?;
@@ -299,7 +299,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing SkippedRequirements")?;
 
-        let req_skipped_nr = RequirementState::Skipped.as_number();
+        let req_skipped_number = RequirementState::Skipped.as_number();
 
         sqlx::query!(
             "
@@ -313,7 +313,7 @@ impl<'db> Collection<'db> {
             from RequirementVerificationStates rs
             where rs.state == $1
             ",
-            req_skipped_nr,
+            req_skipped_number,
         )
         .execute(self.connection_mut())
         .await?;
@@ -331,7 +331,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing SatisfiedRequirements")?;
 
-        let req_satisfied_nr = RequirementState::Satisfied.as_number();
+        let req_satisfied_number = RequirementState::Satisfied.as_number();
 
         sqlx::query!(
             "
@@ -345,7 +345,7 @@ impl<'db> Collection<'db> {
             from RequirementVerificationStates rs
             where rs.state == $1
             ",
-            req_satisfied_nr,
+            req_satisfied_number,
         )
         .execute(self.connection_mut())
         .await?;
@@ -363,7 +363,7 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing UnknownRequirements")?;
 
-        let req_unknown_nr = RequirementState::Unknown.as_number();
+        let req_unknown_number = RequirementState::Unknown.as_number();
 
         sqlx::query!(
             "
@@ -377,7 +377,7 @@ impl<'db> Collection<'db> {
             from RequirementVerificationStates rs
             where rs.state == $1
             ",
-            req_unknown_nr,
+            req_unknown_number,
         )
         .execute(self.connection_mut())
         .await?;
