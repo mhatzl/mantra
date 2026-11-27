@@ -486,13 +486,7 @@ async fn test_case_related_coverage<'db>(
 
     let mut covered_files = Vec::with_capacity(resolved_files.len());
 
-    for (filepath, lines_map) in resolved_files.into_iter().filter(|(_, lines_map)| {
-        // we only care about files that have at least one covered line
-        lines_map
-            .iter()
-            .find(|(_, line)| line.state == ResolvedCoverageState::Covered)
-            .is_some()
-    }) {
+    for (filepath, lines_map) in resolved_files {
         let file_record = sqlx::query!(
             "
             select file_hash
@@ -529,10 +523,12 @@ async fn test_case_related_coverage<'db>(
 
         test_summary.lines.add(&lines_summary);
 
-        covered_files.push(TestCoveredFile {
-            filepath: RelativePathBuf::from(filepath),
-            file_hash: file_record.map(|f| FmtHash::with_inner(f.file_hash)),
-        })
+        if lines_summary.covered.cnt > 0 {
+            covered_files.push(TestCoveredFile {
+                filepath: RelativePathBuf::from(filepath),
+                file_hash: file_record.map(|f| FmtHash::with_inner(f.file_hash)),
+            })
+        }
     }
 
     // not every coverable line may have been reported by the test.

@@ -922,9 +922,6 @@ impl<'db> Collection<'db> {
         .await
         .context("Clearing CoverableLinesPerFilepath")?;
 
-        let covered_state = ResolvedCoverageState::Covered.as_number();
-        let uncovered_state = ResolvedCoverageState::Uncovered.as_number();
-
         sqlx::query!(
             "
             insert into CoverableLinesPerFilepath (
@@ -938,8 +935,6 @@ impl<'db> Collection<'db> {
                 from ResolvedTestRunLineCoverage trl, ValidTestRuns vt
                 where trl.product_id = vt.product_id
                 and trl.test_run_name = vt.test_run_name
-                -- only covered or uncovered lines are considered
-                and (trl.cov_state = $1 or trl.cov_state = $2)
 
                 union
 
@@ -947,13 +942,9 @@ impl<'db> Collection<'db> {
                 from ResolvedTestCaseLineCoverage tcl, ValidTestRuns vt
                 where tcl.product_id = vt.product_id
                 and tcl.test_run_name = vt.test_run_name
-                -- only covered or uncovered lines are considered
-                and (tcl.cov_state = $1 or tcl.cov_state = $2)
             )
             group by product_id, cov_filepath;
-            ",
-            covered_state,
-            uncovered_state
+            "
         )
         .execute(self.connection_mut())
         .await?;

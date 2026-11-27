@@ -253,10 +253,12 @@ async fn generate_overall_test_coverage<'db>(
 
         test_summary.lines.add(&lines_summary);
 
-        covered_files.push(TestCoveredFile {
-            filepath: RelativePathBuf::from(filepath),
-            file_hash: file_record.map(|f| FmtHash::with_inner(f.file_hash)),
-        })
+        if lines_summary.covered.cnt > 0 {
+            covered_files.push(TestCoveredFile {
+                filepath: RelativePathBuf::from(filepath),
+                file_hash: file_record.map(|f| FmtHash::with_inner(f.file_hash)),
+            })
+        }
     }
 
     // not every coverable line may have been reported by the test.

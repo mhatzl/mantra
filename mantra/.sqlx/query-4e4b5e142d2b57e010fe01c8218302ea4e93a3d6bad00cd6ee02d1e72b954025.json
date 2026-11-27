@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        select distinct tc.filepath, tc.file_hash, traced_line, kind\n        from TraceCoveragePerTestCases tc, Traces t\n        where tc.product_id = $1 and tc.test_run_name = $2\n        and tc.test_case_name = $3\n        and tc.file_hash = t.file_hash and tc.traced_line = t.line\n        ",
+  "query": "\n        select distinct tc.filepath, tc.file_hash, traced_line, kind\n        from TraceCoveragePerTestCases tc, Traces t\n        where tc.product_id = $1 and tc.test_run_name = $2\n        and tc.test_case_name = $3\n        and tc.file_hash = t.file_hash and tc.traced_line = t.line\n        and tc.cov_state = $4\n        ",
   "describe": {
     "columns": [
       {
@@ -49,7 +49,7 @@
       }
     ],
     "parameters": {
-      "Right": 3
+      "Right": 4
     },
     "nullable": [
       false,
@@ -58,5 +58,5 @@
       false
     ]
   },
-  "hash": "3b50fcb5de9dfa81102fb2d6114b49d3088d86b89ac6012a865803d7c1098f85"
+  "hash": "4e4b5e142d2b57e010fe01c8218302ea4e93a3d6bad00cd6ee02d1e72b954025"
 }
