@@ -565,7 +565,8 @@ select distinct
     filepath,
     file_hash,
     traced_line
-from TraceCoveragePerTestRuns;
+from TraceCoveragePerTestRuns
+where cov_state = 1;
 
 create table TraceCoveragePerTestCases (
     product_id text not null,
@@ -591,7 +592,8 @@ select distinct
     filepath,
     file_hash,
     traced_line
-from TraceCoveragePerTestCases;
+from TraceCoveragePerTestCases
+where cov_state = 1;
 
 create view TracedLineCoveredByTests as
 select
@@ -601,6 +603,7 @@ select
     traced_line,
     cov_line
 from TraceCoveragePerTestCases
+where cov_state = 1
 union
 select
     product_id,
@@ -608,7 +611,8 @@ select
     file_hash,
     traced_line,
     cov_line
-from TraceCoveragePerTestRuns;
+from TraceCoveragePerTestRuns
+where cov_state = 1;
 
 -- Contains traces covered by tests.
 create view TracesCoveredByTests as
@@ -619,7 +623,10 @@ select distinct
     traced_line
 from TracedLineCoveredByTests;
 
-create view CoverableLinesPerFilepath as
-select product_id, cov_filepath, count(cov_line) as coverable_lines
-from ResolvedLineCoverageTestStates
-group by product_id, cov_filepath;
+create table CoverableLinesPerFilepath (
+    product_id text not null,
+    cov_filepath text not null,
+    coverable_lines integer not null,
+    primary key (product_id, cov_filepath),
+    foreign key (product_id, cov_filepath) references ProductRelatedFiles (product_id, filepath) on delete cascade
+);

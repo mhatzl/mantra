@@ -62,7 +62,6 @@
             },{
                 ids: [
                     "no_verify_but_satisfy.unknown",
-                    "direct_verify_test.traced.unknown",
                 ],
                 line: 2,
                 kind: "satisfies",
@@ -73,8 +72,6 @@
                     "no_verify_but_satisfy.unknown",
                     // verify trace does not cover satisfy trace in same test
                     "satisfy_and_verify.satisfied",
-                    // ensures to not fulfill "all satisfy traces covered", but still traced
-                    "direct_verify_test.traced.unknown",
                 ],
                 line: 3,
                 kind: "satisfies",
@@ -85,7 +82,19 @@
                 ],
                 line: 4,
                 kind: "verifies",
-            },],
+            },{
+                ids: [
+                  "satisfy_and_verify.no-hit"
+                ],
+                line: 30,
+                kind: "verifies"
+            },{
+                ids: [
+                  "satisfy_and_verify.no-hit"
+                ],
+                line: 40,
+                kind: "satisfies"
+            }],
         }
     }]
 }

@@ -261,6 +261,8 @@ async fn test_case_related_requirements<'db>(
     product: &ProductReportSchema,
     test_case: &TestCaseReference,
 ) -> Result<Option<Vec<TestRelatedRequirement>>, anyhow::Error> {
+    let covered_state = ResolvedCoverageState::Covered.as_number();
+
     let req_traces = sqlx::query!(
         r#"
         select distinct
@@ -293,12 +295,14 @@ async fn test_case_related_requirements<'db>(
         and tc.test_case_name = $3
         and tc.filepath = dt.filepath and tc.file_hash = dt.file_hash
         and tc.traced_line = dt.line and dt.file_hash = t.file_hash
+        and tc.cov_state = $4
         and dt.line = t.line
         and rs.req_id = dt.req_id
         "#,
         product.id,
         test_case.test_run_name,
-        test_case.test_case_name
+        test_case.test_case_name,
+        covered_state
     )
     .fetch_all(transaction.as_mut())
     .await?;
@@ -412,6 +416,8 @@ async fn test_case_related_coverage<'db>(
     })
     .collect();
 
+    let covered_state = ResolvedCoverageState::Covered.as_number();
+
     let covered_traces: Vec<TraceReference> = sqlx::query!(
         "
         select distinct tc.filepath, tc.file_hash, traced_line, kind
@@ -419,10 +425,12 @@ async fn test_case_related_coverage<'db>(
         where tc.product_id = $1 and tc.test_run_name = $2
         and tc.test_case_name = $3
         and tc.file_hash = t.file_hash and tc.traced_line = t.line
+        and tc.cov_state = $4
         ",
         product.id,
         test_case.test_run_name,
-        test_case.test_case_name
+        test_case.test_case_name,
+        covered_state
     )
     .fetch_all(transaction.as_mut())
     .await?
@@ -478,7 +486,13 @@ async fn test_case_related_coverage<'db>(
 
     let mut covered_files = Vec::with_capacity(resolved_files.len());
 
-    for (filepath, lines_map) in resolved_files {
+    for (filepath, lines_map) in resolved_files.into_iter().filter(|(_, lines_map)| {
+        // we only care about files that have at least one covered line
+        lines_map
+            .iter()
+            .find(|(_, line)| line.state == ResolvedCoverageState::Covered)
+            .is_some()
+    }) {
         let file_record = sqlx::query!(
             "
             select file_hash

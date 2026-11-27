@@ -38,6 +38,9 @@ impl<'db> Collection<'db> {
         self.update_test_case_trace_coverage()
             .await
             .context("Failed to update test case trace coverage")?;
+        self.update_coverable_lines()
+            .await
+            .context("Updating coverable lines")?;
 
         Ok(())
     }
@@ -691,6 +694,8 @@ impl<'db> Collection<'db> {
         let skipped = TestState::Skipped.as_number();
         let unknown = TestState::Unknown.as_number();
 
+        let covered_state = ResolvedCoverageState::Covered.as_number();
+
         sqlx::query!(
             "
             insert into ResolvedLineCoverageTestStates (
@@ -741,6 +746,8 @@ impl<'db> Collection<'db> {
                 from ResolvedTestRunLineCoverage trl, ValidTestRuns vt
                 where trl.product_id = vt.product_id
                 and trl.test_run_name = vt.test_run_name
+                -- consider only covered lines
+                and trl.cov_state = $5
             ), CaseLineCoverageTestStates (
                 product_id,
                 cov_filepath,
@@ -770,6 +777,8 @@ impl<'db> Collection<'db> {
                 and tcl.test_case_name = tc.test_case_name
                 and tcl.product_id = vt.product_id
                 and tcl.test_run_name = vt.test_run_name
+                -- consider only covered lines
+                and tcl.cov_state = $5
             ), CombinedLineCoverageTestStates (
                 product_id,
                 cov_filepath,
@@ -808,6 +817,7 @@ impl<'db> Collection<'db> {
             passed,
             skipped,
             unknown,
+            covered_state
         )
         .execute(self.connection_mut())
         .await
@@ -895,6 +905,55 @@ impl<'db> Collection<'db> {
             and rc.cov_line >= ts.start_line
             and rc.cov_line <= ts.end_line
             "
+        )
+        .execute(self.connection_mut())
+        .await?;
+
+        Ok(())
+    }
+
+    async fn update_coverable_lines(&mut self) -> Result<(), anyhow::Error> {
+        sqlx::query!(
+            "
+            delete from CoverableLinesPerFilepath
+            "
+        )
+        .execute(self.connection_mut())
+        .await
+        .context("Clearing CoverableLinesPerFilepath")?;
+
+        let covered_state = ResolvedCoverageState::Covered.as_number();
+        let uncovered_state = ResolvedCoverageState::Uncovered.as_number();
+
+        sqlx::query!(
+            "
+            insert into CoverableLinesPerFilepath (
+                product_id,
+                cov_filepath,
+                coverable_lines
+            )
+            select product_id, cov_filepath, count(cov_line) as coverable_lines
+            from (
+                select trl.product_id, trl.cov_filepath, trl.cov_line
+                from ResolvedTestRunLineCoverage trl, ValidTestRuns vt
+                where trl.product_id = vt.product_id
+                and trl.test_run_name = vt.test_run_name
+                -- only covered or uncovered lines are considered
+                and (trl.cov_state = $1 or trl.cov_state = $2)
+
+                union
+
+                select tcl.product_id, tcl.cov_filepath, tcl.cov_line
+                from ResolvedTestCaseLineCoverage tcl, ValidTestRuns vt
+                where tcl.product_id = vt.product_id
+                and tcl.test_run_name = vt.test_run_name
+                -- only covered or uncovered lines are considered
+                and (tcl.cov_state = $1 or tcl.cov_state = $2)
+            )
+            group by product_id, cov_filepath;
+            ",
+            covered_state,
+            uncovered_state
         )
         .execute(self.connection_mut())
         .await?;

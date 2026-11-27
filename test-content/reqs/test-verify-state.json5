@@ -32,6 +32,10 @@
         title: "Satisfied State",
         origin: "JSON schema",
     },{
+        id: "satisfy_and_verify.no-hit",
+        title: "Satisfied State (no test covers traces)",
+        origin: "JSON schema",
+    },{
         id: "no_verify_but_satisfy",
         title: "Collection of reqs with no verify but satisfy traces",
         origin: "JSON schema",

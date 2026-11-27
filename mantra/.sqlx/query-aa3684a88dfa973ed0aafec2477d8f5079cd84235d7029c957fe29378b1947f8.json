@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            insert into CoverableLinesPerFilepath (\n                product_id,\n                cov_filepath,\n                coverable_lines\n            )\n            select product_id, cov_filepath, count(cov_line) as coverable_lines\n            from (\n                select trl.product_id, trl.cov_filepath, trl.cov_line\n                from ResolvedTestRunLineCoverage trl, ValidTestRuns vt\n                where trl.product_id = vt.product_id\n                and trl.test_run_name = vt.test_run_name\n                -- only covered or uncovered lines are considered\n                and (trl.cov_state = $1 or trl.cov_state = $2)\n\n                union\n\n                select tcl.product_id, tcl.cov_filepath, tcl.cov_line\n                from ResolvedTestCaseLineCoverage tcl, ValidTestRuns vt\n                where tcl.product_id = vt.product_id\n                and tcl.test_run_name = vt.test_run_name\n                -- only covered or uncovered lines are considered\n                and (tcl.cov_state = $1 or tcl.cov_state = $2)\n            )\n            group by product_id, cov_filepath;\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "aa3684a88dfa973ed0aafec2477d8f5079cd84235d7029c957fe29378b1947f8"
+}
