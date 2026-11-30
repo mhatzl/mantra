@@ -277,17 +277,29 @@
 </div>
 {%- endmacro %}
 
-{% macro properties_details(properties) -%}
-{% if properties %}
+{% macro properties_kv(props) -%}
 <details class="props">
     <summary>Properties</summary>
     <dl class="kv-grid">
-        {% for key, value in properties | items %}
+        {% for key, value in props | items %}
         <dt>{{ key }}</dt>
         <dd>{% if value is string %}{{ value }}{% else %}{{ value | tojson }}{% endif %}</dd>
         {% endfor %}
     </dl>
 </details>
+{%- endmacro %}
+
+{# Accepts either a single property map (e.g. `schema.properties`)
+   or a list of property maps (e.g. `schema.config_properties`). #}
+{% macro properties_details(properties) -%}
+{% if properties %}
+    {% if properties is mapping %}
+        {{ properties_kv(properties) }}
+    {% else %}
+        {% for props in properties %}
+        {{ properties_kv(props) }}
+        {% endfor %}
+    {% endif %}
 {% endif %}
 {%- endmacro %}
 

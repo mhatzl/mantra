@@ -130,7 +130,7 @@ pub async fn generate_requirement_schema<'db>(
     let schema_origin = requirement_schema_origin(transaction, &product.id, req_id).await?;
     let schema_properties = requirement_schema_properties(transaction, &product.id, req_id).await?;
 
-    let config_origin = requirement_config_origin(transaction, &product.id, req_id).await?;
+    let config_origins = requirement_config_origins(transaction, &product.id, req_id).await?;
     let config_properties = requirement_config_properties(transaction, &product.id, req_id).await?;
 
     Ok(RequirementReportSchema {
@@ -158,7 +158,7 @@ pub async fn generate_requirement_schema<'db>(
         replaced_by,
         origin: req.origin.and_then(|o| serde_json::from_str(&o).ok()),
         schema_origin,
-        config_origin,
+        config_origins,
         properties,
         schema_properties,
         config_properties,
@@ -225,45 +225,22 @@ async fn requirement_schema_properties<'db>(
     Ok(Some(props))
 }
 
-async fn requirement_config_origin<'db>(
+async fn requirement_config_origins<'db>(
     transaction: &mut MantraTransaction<'db>,
     product_id: &ProductId,
     req_id: &ReqId,
-) -> Result<Option<Origin>, anyhow::Error> {
-    let record = sqlx::query!(
+) -> Result<Option<Vec<Origin>>, anyhow::Error> {
+    let records = sqlx::query!(
         "
         select gj.content
         from Requirements r, RequirementCollectConfigs rc, ConfigCollectedSchemas cs, GeneralJson gj
         where r.product_id = $1 and r.id = $2
         and r.schema_hash = cs.schema_hash
+        and cs.product_id = r.product_id
         and cs.cfg_entry = rc.cfg_entry
+        and rc.product_id = r.product_id
         and gj.hash = rc.origin_hash
-        ",
-        product_id,
-        req_id
-    )
-    .fetch_optional(transaction.as_mut())
-    .await?;
-
-    match record {
-        Some(r) => Ok(Some(serde_json::Value::from_str(&r.content)?)),
-        None => Ok(None),
-    }
-}
-
-async fn requirement_config_properties<'db>(
-    transaction: &mut MantraTransaction<'db>,
-    product_id: &ProductId,
-    req_id: &ReqId,
-) -> Result<Option<Properties>, anyhow::Error> {
-    let records = sqlx::query!(
-        "
-        select cp.property_key, gj.content
-        from Requirements r, ConfigCollectedSchemas cs, ConfigRequirementProperties cp, GeneralJson gj
-        where r.product_id = $1 and r.id = $2
-        and r.schema_hash = cs.schema_hash
-        and cs.cfg_entry = cp.cfg_entry
-        and gj.hash = cp.value_hash
+        order by cs.cfg_entry
         ",
         product_id,
         req_id
@@ -275,16 +252,61 @@ async fn requirement_config_properties<'db>(
         return Ok(None);
     }
 
-    let mut props = Properties::with_capacity(records.len());
+    let mut origins = Vec::with_capacity(records.len());
 
     for record in records {
-        props.insert(
-            record.property_key,
-            serde_json::Value::from_str(&record.content)?,
-        );
+        origins.push(serde_json::Value::from_str(&record.content)?);
     }
 
-    Ok(Some(props))
+    Ok(Some(origins))
+}
+
+async fn requirement_config_properties<'db>(
+    transaction: &mut MantraTransaction<'db>,
+    product_id: &ProductId,
+    req_id: &ReqId,
+) -> Result<Option<Vec<Properties>>, anyhow::Error> {
+    let records = sqlx::query!(
+        "
+        select cs.cfg_entry, cp.property_key, gj.content
+        from Requirements r, ConfigCollectedSchemas cs, ConfigRequirementProperties cp, GeneralJson gj
+        where r.product_id = $1 and r.id = $2
+        and r.schema_hash = cs.schema_hash
+        and cs.product_id = r.product_id
+        and cs.cfg_entry = cp.cfg_entry
+        and cp.product_id = r.product_id
+        and gj.hash = cp.value_hash
+        order by cs.cfg_entry
+        ",
+        product_id,
+        req_id
+    )
+    .fetch_all(transaction.as_mut())
+    .await?;
+
+    if records.is_empty() {
+        return Ok(None);
+    }
+
+    // Records are ordered by cfg_entry, so rows of one config are consecutive.
+    let mut configs: Vec<(i64, Properties)> = Vec::new();
+
+    for record in records {
+        let value = serde_json::Value::from_str(&record.content)?;
+
+        match configs.last_mut() {
+            Some((cfg_entry, props)) if *cfg_entry == record.cfg_entry => {
+                props.insert(record.property_key, value);
+            }
+            _ => {
+                let mut props = Properties::new();
+                props.insert(record.property_key, value);
+                configs.push((record.cfg_entry, props));
+            }
+        }
+    }
+
+    Ok(Some(configs.into_iter().map(|(_, props)| props).collect()))
 }
 
 pub(super) async fn requirement_content_media_type<'db>(

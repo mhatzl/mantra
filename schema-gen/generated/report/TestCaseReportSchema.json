@@ -5,11 +5,15 @@
   "type": "object",
   "properties": {
     "config_properties": {
+      "description": "Properties of the collect configs that collected the schema of the\ntest run this test case belongs to.",
       "type": [
-        "object",
+        "array",
         "null"
       ],
-      "additionalProperties": true
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
     },
     "coverage": {
       "description": "Optional list of coverage data per file that was collected during the execution of the test case.\n[req(\"testcov.cov\")]",

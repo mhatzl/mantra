@@ -31,6 +31,10 @@ impl<'templates> MantraTemplates<'templates> {
             include_str!("defaults/nav.html"),
         )?;
         environment.add_template(
+            TemplateName::Origin.template_name_for_format(&ReportFormat::Html),
+            include_str!("defaults/origin.html"),
+        )?;
+        environment.add_template(
             TemplateName::Product.template_name_for_format(&ReportFormat::Html),
             include_str!("defaults/product.html"),
         )?;
@@ -41,10 +45,6 @@ impl<'templates> MantraTemplates<'templates> {
         environment.add_template(
             TemplateName::Requirement.template_name_for_format(&ReportFormat::Html),
             include_str!("defaults/requirement.html"),
-        )?;
-        environment.add_template(
-            TemplateName::RequirementOrigin.template_name_for_format(&ReportFormat::Html),
-            include_str!("defaults/requirement-origin.html"),
         )?;
         environment.add_template(
             TemplateName::Requirements.template_name_for_format(&ReportFormat::Html),
@@ -137,10 +137,10 @@ pub enum TemplateName {
     BaseStyle,
     EvidenceMatrix,
     Nav,
+    Origin,
     Product,
     Products,
     Requirement,
-    RequirementOrigin,
     Requirements,
     Review,
     Reviews,
@@ -169,12 +169,10 @@ impl TemplateName {
             TemplateName::BaseStyle => template_format_concat!("base-style", format),
             TemplateName::EvidenceMatrix => template_format_concat!("evidence-matrix", format),
             TemplateName::Nav => template_format_concat!("nav", format),
+            TemplateName::Origin => template_format_concat!("origin", format),
             TemplateName::Product => template_format_concat!("product", format),
             TemplateName::Products => template_format_concat!("products", format),
             TemplateName::Requirement => template_format_concat!("requirement", format),
-            TemplateName::RequirementOrigin => {
-                template_format_concat!("requirement-origin", format)
-            }
             TemplateName::Requirements => template_format_concat!("requirements", format),
             TemplateName::Review => template_format_concat!("review", format),
             TemplateName::Reviews => template_format_concat!("reviews", format),

@@ -600,18 +600,21 @@ async fn test_case_config_properties<'db>(
     product_id: &ProductId,
     test_run_name: &str,
     test_case_name: &str,
-) -> Result<Option<Properties>, anyhow::Error> {
+) -> Result<Option<Vec<Properties>>, anyhow::Error> {
     let records = sqlx::query!(
         "
-        select cp.property_key, gj.content
+        select cs.cfg_entry, cp.property_key, gj.content
         from TestRuns tr, TestCases tc, ConfigCollectedSchemas cs, ConfigTestCaseProperties cp, GeneralJson gj
         where tr.product_id = $1 and tr.name = $2
         and tr.schema_hash = cs.schema_hash
+        and cs.product_id = tr.product_id
         and cs.cfg_entry = cp.cfg_entry
+        and cp.product_id = tr.product_id
         and tc.product_id = tr.product_id
         and tr.name = tc.test_run_name
         and tc.name = $3
         and gj.hash = cp.value_hash
+        order by cs.cfg_entry
         ",
         product_id,
         test_run_name,
@@ -624,14 +627,23 @@ async fn test_case_config_properties<'db>(
         return Ok(None);
     }
 
-    let mut props = Properties::with_capacity(records.len());
+    // Records are ordered by cfg_entry, so rows of one config are consecutive.
+    let mut configs: Vec<(i64, Properties)> = Vec::new();
 
     for record in records {
-        props.insert(
-            record.property_key,
-            serde_json::Value::from_str(&record.content)?,
-        );
+        let value = serde_json::Value::from_str(&record.content)?;
+
+        match configs.last_mut() {
+            Some((cfg_entry, props)) if *cfg_entry == record.cfg_entry => {
+                props.insert(record.property_key, value);
+            }
+            _ => {
+                let mut props = Properties::new();
+                props.insert(record.property_key, value);
+                configs.push((record.cfg_entry, props));
+            }
+        }
     }
 
-    Ok(Some(props))
+    Ok(Some(configs.into_iter().map(|(_, props)| props).collect()))
 }

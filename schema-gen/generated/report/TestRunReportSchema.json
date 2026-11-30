@@ -14,13 +14,24 @@
         "$ref": "#/$defs/TestRunReference"
       }
     },
-    "config_origin": true,
-    "config_properties": {
+    "config_origins": {
+      "description": "Origins of the collect configs that collected the schema of this test run.",
       "type": [
-        "object",
+        "array",
         "null"
       ],
-      "additionalProperties": true
+      "items": true
+    },
+    "config_properties": {
+      "description": "Properties of the collect configs that collected the schema of this test run.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
     },
     "coverage": {
       "description": "Optional list of coverage information per file that was collected during the test run.\n[req(\"testcov.cov\")]",

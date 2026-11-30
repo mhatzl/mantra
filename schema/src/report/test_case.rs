@@ -106,7 +106,9 @@ pub struct TestCaseReportSchema {
     /// [req("testcov.test_case.metadata")]
     pub properties: Option<Properties>,
     pub schema_properties: Option<Properties>,
-    pub config_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of the
+    /// test run this test case belongs to.
+    pub config_properties: Option<Vec<Properties>>,
     /// Optional logs that were output during the test case execution.
     // TODO: add req
     pub logs: Option<Vec<LogOutput>>,

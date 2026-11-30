@@ -17,10 +17,22 @@
                 {
                     path: "test-content/reqs/",
                     source: "schema",
+                    origin: {
+                      folder: "test-content/reqs/"
+                    },
+                    properties: {
+                      scope: "schema test content"
+                    }
                 },
                 {
                     path: "test-content/markup-reqs/",
                     source: "markup",
+                    origin: {
+                      folder: "test-content/markup-reqs/"
+                    },
+                    properties: {
+                      scope: "Markdown test content"
+                    }
                 }
             ],
             annotations: [

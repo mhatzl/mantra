@@ -78,12 +78,14 @@ pub struct TestRunReportSchema {
     /// [req("testcov.test_run.origin")]
     pub origin: Option<Origin>,
     pub schema_origin: Option<Origin>,
-    pub config_origin: Option<Origin>,
+    /// Origins of the collect configs that collected the schema of this test run.
+    pub config_origins: Option<Vec<Origin>>,
     /// Optional field to store custom information per test run.
     /// [req("testcov.test_run.metadata")]
     pub properties: Option<Properties>,
     pub schema_properties: Option<Properties>,
-    pub config_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of this test run.
+    pub config_properties: Option<Vec<Properties>>,
     /// Optional duration about how long the test run took.
     /// Will be displayed in seconds with nanosecond precision in decimal form.
     #[schemars(with = "Option<f64>")]

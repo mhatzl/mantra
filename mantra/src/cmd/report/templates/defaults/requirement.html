@@ -1,4 +1,4 @@
-{% import 'requirement-origin.html' as origin_macros %}
+{% import 'origin.html' as origin_macros %}
 
 {% extends "base-layout.html" %}
 
@@ -39,7 +39,7 @@
         <dd>{{ attr_state(schema.draft) }}</dd>
         {{
             origin_macros.origin_listitem(
-                schema.product, schema.schema_origin, schema.origin
+                schema.product, schema.schema_origin, schema.origin, schema.config_origins
             )
         }}
     </dl>

@@ -12,13 +12,24 @@
         "$ref": "#/$defs/RequirementReference"
       }
     },
-    "config_origin": true,
-    "config_properties": {
+    "config_origins": {
+      "description": "Origins of the collect configs that collected the schema of this requirement.",
       "type": [
-        "object",
+        "array",
         "null"
       ],
-      "additionalProperties": true
+      "items": true
+    },
+    "config_properties": {
+      "description": "Properties of the collect configs that collected the schema of this requirement.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
     },
     "covered_by": {
       "type": [

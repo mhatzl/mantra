@@ -44,11 +44,13 @@ pub struct ReviewReportSchema {
     /// [req("review.origin")]
     pub origin: Option<Origin>,
     pub schema_origin: Option<Origin>,
-    pub config_origin: Option<Origin>,
+    /// Origins of the collect configs that collected the schema of this review.
+    pub config_origins: Option<Vec<Origin>>,
     /// Optional properties related to this review.
     pub properties: Option<Properties>,
     pub schema_properties: Option<Properties>,
-    pub config_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of this review.
+    pub config_properties: Option<Vec<Properties>>,
     /// Optional revisions for the review.
     pub revisions: Option<Vec<ResolvedRevision>>,
     /// List of requirements that are verified in this review.

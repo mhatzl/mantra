@@ -10,13 +10,24 @@
         "type": "string"
       }
     },
-    "config_origin": true,
-    "config_properties": {
+    "config_origins": {
+      "description": "Origins of the collect configs that collected the schema of this review.",
       "type": [
-        "object",
+        "array",
         "null"
       ],
-      "additionalProperties": true
+      "items": true
+    },
+    "config_properties": {
+      "description": "Properties of the collect configs that collected the schema of this review.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
     },
     "description": {
       "description": "Optional description of the review.\n[req(\"review.description\")]",

@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        select cs.cfg_entry, cp.property_key, gj.content\n        from TestRuns tr, TestCases tc, ConfigCollectedSchemas cs, ConfigTestCaseProperties cp, GeneralJson gj\n        where tr.product_id = $1 and tr.name = $2\n        and tr.schema_hash = cs.schema_hash\n        and cs.product_id = tr.product_id\n        and cs.cfg_entry = cp.cfg_entry\n        and cp.product_id = tr.product_id\n        and tc.product_id = tr.product_id\n        and tr.name = tc.test_run_name\n        and tc.name = $3\n        and gj.hash = cp.value_hash\n        order by cs.cfg_entry\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "cfg_entry",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ConfigCollectedSchemas",
+            "name": "cfg_entry"
+          }
+        }
+      },
+      {
+        "name": "property_key",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ConfigTestCaseProperties",
+            "name": "property_key"
+          }
+        }
+      },
+      {
+        "name": "content",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "GeneralJson",
+            "name": "content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "34ff4bb0b44478c8cbc2dc5432e65e826e1309981b82c15516ffdb2f329b21e5"
+}

@@ -324,7 +324,7 @@ pub async fn generate_test_run_schema<'db>(
     let schema_properties =
         test_run_schema_properties(transaction, &product.id, &test_run.name).await?;
 
-    let config_origin = test_run_config_origin(transaction, &product.id, &test_run.name).await?;
+    let config_origins = test_run_config_origins(transaction, &product.id, &test_run.name).await?;
     let config_properties =
         test_run_config_properties(transaction, &product.id, &test_run.name).await?;
 
@@ -348,7 +348,7 @@ pub async fn generate_test_run_schema<'db>(
         overridden_by,
         origin,
         schema_origin,
-        config_origin,
+        config_origins,
         properties,
         schema_properties,
         config_properties,
@@ -696,45 +696,22 @@ async fn test_run_schema_properties<'db>(
     Ok(Some(props))
 }
 
-async fn test_run_config_origin<'db>(
+async fn test_run_config_origins<'db>(
     transaction: &mut MantraTransaction<'db>,
     product_id: &ProductId,
     test_run_name: &str,
-) -> Result<Option<Origin>, anyhow::Error> {
-    let record = sqlx::query!(
+) -> Result<Option<Vec<Origin>>, anyhow::Error> {
+    let records = sqlx::query!(
         "
         select gj.content
         from TestRuns tr, TestRunCollectConfigs trc, ConfigCollectedSchemas cs, GeneralJson gj
         where tr.product_id = $1 and tr.name = $2
         and tr.schema_hash = cs.schema_hash
+        and cs.product_id = tr.product_id
         and cs.cfg_entry = trc.cfg_entry
+        and trc.product_id = tr.product_id
         and gj.hash = trc.origin_hash
-        ",
-        product_id,
-        test_run_name
-    )
-    .fetch_optional(transaction.as_mut())
-    .await?;
-
-    match record {
-        Some(r) => Ok(Some(serde_json::Value::from_str(&r.content)?)),
-        None => Ok(None),
-    }
-}
-
-async fn test_run_config_properties<'db>(
-    transaction: &mut MantraTransaction<'db>,
-    product_id: &ProductId,
-    test_run_name: &str,
-) -> Result<Option<Properties>, anyhow::Error> {
-    let records = sqlx::query!(
-        "
-        select cp.property_key, gj.content
-        from TestRuns tr, ConfigCollectedSchemas cs, ConfigTestRunProperties cp, GeneralJson gj
-        where tr.product_id = $1 and tr.name = $2
-        and tr.schema_hash = cs.schema_hash
-        and cs.cfg_entry = cp.cfg_entry
-        and gj.hash = cp.value_hash
+        order by cs.cfg_entry
         ",
         product_id,
         test_run_name
@@ -746,14 +723,59 @@ async fn test_run_config_properties<'db>(
         return Ok(None);
     }
 
-    let mut props = Properties::with_capacity(records.len());
+    let mut origins = Vec::with_capacity(records.len());
 
     for record in records {
-        props.insert(
-            record.property_key,
-            serde_json::Value::from_str(&record.content)?,
-        );
+        origins.push(serde_json::Value::from_str(&record.content)?);
     }
 
-    Ok(Some(props))
+    Ok(Some(origins))
+}
+
+async fn test_run_config_properties<'db>(
+    transaction: &mut MantraTransaction<'db>,
+    product_id: &ProductId,
+    test_run_name: &str,
+) -> Result<Option<Vec<Properties>>, anyhow::Error> {
+    let records = sqlx::query!(
+        "
+        select cs.cfg_entry, cp.property_key, gj.content
+        from TestRuns tr, ConfigCollectedSchemas cs, ConfigTestRunProperties cp, GeneralJson gj
+        where tr.product_id = $1 and tr.name = $2
+        and tr.schema_hash = cs.schema_hash
+        and cs.product_id = tr.product_id
+        and cs.cfg_entry = cp.cfg_entry
+        and cp.product_id = tr.product_id
+        and gj.hash = cp.value_hash
+        order by cs.cfg_entry
+        ",
+        product_id,
+        test_run_name
+    )
+    .fetch_all(transaction.as_mut())
+    .await?;
+
+    if records.is_empty() {
+        return Ok(None);
+    }
+
+    // Records are ordered by cfg_entry, so rows of one config are consecutive.
+    let mut configs: Vec<(i64, Properties)> = Vec::new();
+
+    for record in records {
+        let value = serde_json::Value::from_str(&record.content)?;
+
+        match configs.last_mut() {
+            Some((cfg_entry, props)) if *cfg_entry == record.cfg_entry => {
+                props.insert(record.property_key, value);
+            }
+            _ => {
+                let mut props = Properties::new();
+                props.insert(record.property_key, value);
+                configs.push((record.cfg_entry, props));
+            }
+        }
+    }
+
+    Ok(Some(configs.into_iter().map(|(_, props)| props).collect()))
 }

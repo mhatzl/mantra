@@ -42,7 +42,8 @@ pub struct RequirementReportSchema {
     /// [req("req.origin")]
     pub origin: Option<Origin>,
     pub schema_origin: Option<Origin>,
-    pub config_origin: Option<Origin>,
+    /// Origins of the collect configs that collected the schema of this requirement.
+    pub config_origins: Option<Vec<Origin>>,
     /// true: Marks the requirement to require manual verification.
     ///
     /// **Note:** All potential children of such a requirement are also marked
@@ -75,7 +76,8 @@ pub struct RequirementReportSchema {
     /// [req("req.properties")]
     pub properties: Option<Properties>,
     pub schema_properties: Option<Properties>,
-    pub config_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of this requirement.
+    pub config_properties: Option<Vec<Properties>>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
