@@ -17,5 +17,5 @@ urlencoding.workspace = true
 sha2 = "0.10.9"
 base16ct = { version = "1.0.0", features = ["alloc"] }
 relative-path = { version = "2.0.1", features = ["alloc", "serde"] }
-jiff = { version = "0.2.42", features = ["serde"] }
+jiff = { version = "1.0.3", features = ["serde"] }
 mime_guess = "2.0.5"

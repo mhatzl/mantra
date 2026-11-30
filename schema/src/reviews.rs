@@ -1,6 +1,6 @@
 use std::ops::Deref;
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use relative_path::RelativePathBuf;
 
 use crate::{
@@ -78,9 +78,9 @@ pub struct Review {
     /// If no time zone is set, the system one is used as fallback.
     ///
     /// [req("review.id")]
-    #[serde(deserialize_with = "crate::deserialize_zoned")]
+    #[serde(deserialize_with = "crate::deserialize_zoned_datetime")]
     #[schemars(with = "String")]
-    pub utc_date: Zoned,
+    pub utc_date: ZonedDateTime,
     /// The authors that were part of the review.
     /// [req("review.authors")]
     pub authors: Vec<String>,

@@ -1,4 +1,4 @@
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use serde::Serializer;
 use sha2::Digest;
 
@@ -39,12 +39,12 @@ pub type Properties = serde_json::value::Map<String, serde_json::Value>;
 /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
 ///
 /// If no time zone is set in the string, the time zone of the system is used as fallback.
-pub fn datetime_from_str(datetime: &str) -> Result<Zoned, jiff::Error> {
-    match datetime.parse::<Zoned>() {
+pub fn datetime_from_str(datetime: &str) -> Result<ZonedDateTime, jiff::Error> {
+    match datetime.parse::<ZonedDateTime>() {
         Ok(zoned) => Ok(zoned),
         Err(err) => {
             if let Ok(dt) = datetime.parse::<jiff::civil::DateTime>()
-                && let Ok(zoned) = dt.to_zoned(jiff::tz::TimeZone::system())
+                && let Ok(zoned) = dt.to_zoned_datetime(jiff::tz::TimeZone::system())
             {
                 Ok(zoned)
             } else {
@@ -54,7 +54,7 @@ pub fn datetime_from_str(datetime: &str) -> Result<Zoned, jiff::Error> {
     }
 }
 
-pub fn deserialize_zoned<'de, D>(deserializer: D) -> Result<Zoned, D::Error>
+pub fn deserialize_zoned_datetime<'de, D>(deserializer: D) -> Result<ZonedDateTime, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -62,7 +62,9 @@ where
     datetime_from_str(s).map_err(serde::de::Error::custom)
 }
 
-pub fn deserialize_opt_zoned<'de, D>(deserializer: D) -> Result<Option<Zoned>, D::Error>
+pub fn deserialize_opt_zoned_datetime<'de, D>(
+    deserializer: D,
+) -> Result<Option<ZonedDateTime>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

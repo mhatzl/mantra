@@ -4,7 +4,7 @@ use anyhow::Context;
 use chrono::FixedOffset;
 use mantra_schema::{
     Origin, Properties, Revision,
-    jiff::{SignedDuration, Timestamp, Zoned, tz::TimeZone},
+    jiff::{SignedDuration, Timestamp, ZonedDateTime, tz::TimeZone},
     path::{PathExt, RelativePathBuf},
     test_runs::{CoveredFile, CoveredLine, LogOutput, TestCase, TestCaseState, TestRun},
 };
@@ -21,7 +21,7 @@ pub struct ShallowTestRun {
     pub name: String,
     /// The UTC date the test run execution started.
     /// [req("testcov.test_run.date")]
-    pub utc_date: Option<Zoned>,
+    pub utc_date: Option<ZonedDateTime>,
     /// Optional description of the test run.
     pub description: Option<String>,
     /// Optional revisions for the test run.
@@ -51,7 +51,7 @@ impl ShallowTestRun {
     pub fn into_test_run(
         self,
         covered_files: Vec<CoveredFile>,
-        coverage_timestamp: Option<&Zoned>,
+        coverage_timestamp: Option<&ZonedDateTime>,
     ) -> TestRun {
         let utc_date = match self.utc_date.or(coverage_timestamp.cloned()) {
             Some(timestamp) => timestamp,
@@ -60,7 +60,7 @@ impl ShallowTestRun {
                     "No timestamp collected for test run '{}'. Using local timestamp.",
                     self.name
                 );
-                Zoned::now()
+                ZonedDateTime::now()
             }
         };
 
@@ -155,7 +155,7 @@ fn junit_to_shallow_test_run(
 }
 
 pub struct WellKnownCoverageData {
-    pub timestamp: Option<Zoned>,
+    pub timestamp: Option<ZonedDateTime>,
     pub covered_files: Vec<CoveredFile>,
 }
 
@@ -221,7 +221,9 @@ fn cobertura_to_well_known_coverage(
             Timestamp::from_second(rt)
         };
 
-        timestamp.map(|t| Zoned::new(t, TimeZone::system())).ok()
+        timestamp
+            .map(|t| ZonedDateTime::new(t, TimeZone::system()))
+            .ok()
     });
 
     let mut covered_files = Vec::new();
@@ -269,7 +271,7 @@ fn get_filepath(filename: &Path, root: &Path) -> Result<RelativePathBuf, anyhow:
 fn get_inner_test_run(
     testsuite: TestSuite,
     name_prefix: &str,
-    timestamp: Option<&Zoned>,
+    timestamp: Option<&ZonedDateTime>,
 ) -> Result<ShallowTestRun, anyhow::Error> {
     let name = format!("{name_prefix}/{}", testsuite.name.as_str());
 
@@ -325,13 +327,15 @@ fn get_inner_test_run(
     })
 }
 
-fn to_offset_datetime(datetime: chrono::DateTime<FixedOffset>) -> Result<Zoned, anyhow::Error> {
+fn to_offset_datetime(
+    datetime: chrono::DateTime<FixedOffset>,
+) -> Result<ZonedDateTime, anyhow::Error> {
     let timestamp = Timestamp::from_nanosecond(
         i128::from(datetime.timestamp()) * 1_000_000_000
             + i128::from(datetime.timestamp_subsec_nanos()),
     )
     .context("Timestamp outside valid range for the `jiff` crate")?;
-    Ok(timestamp.to_zoned(TimeZone::system()))
+    Ok(timestamp.to_zoned_datetime(TimeZone::system()))
 }
 
 fn junit_status_to_mantra_state(status: TestCaseStatus) -> TestCaseState {

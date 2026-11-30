@@ -3,7 +3,7 @@ use std::{collections::HashSet, path::PathBuf};
 use anyhow::{Context, bail};
 use mantra_schema::{
     FmtHash, Schema,
-    jiff::Zoned,
+    jiff::ZonedDateTime,
     media_type::MediaType,
     path::{RelativePath, RelativePathBuf},
 };
@@ -22,12 +22,12 @@ pub(crate) struct Collection<'db> {
     cfg_filepath: PathBuf,
     abs_cfg_file_parent_path: PathBuf,
     id: i64,
-    collected_at_utc: Zoned,
+    collected_at_utc: ZonedDateTime,
 }
 
 impl<'db> Collection<'db> {
     pub(super) async fn new(db: &'db MantraDb, cfg: &CollectConfig) -> Result<Self, anyhow::Error> {
-        let collected_at_utc = Zoned::now();
+        let collected_at_utc = ZonedDateTime::now();
         let collected_at_utc_str = collected_at_utc.to_string();
         let mut transaction = db.start_transaction().await?;
 

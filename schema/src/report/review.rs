@@ -1,4 +1,4 @@
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use relative_path::RelativePathBuf;
 
 use crate::{
@@ -32,7 +32,7 @@ pub struct ReviewReportSchema {
     ///
     /// [req("review.id")]
     #[schemars(with = "String")]
-    pub utc_date: Zoned,
+    pub utc_date: ZonedDateTime,
     pub state: ReviewState,
     /// The authors that were part of the review.
     /// [req("review.authors")]

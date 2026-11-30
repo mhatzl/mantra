@@ -8,7 +8,7 @@ use ignore::{
 };
 use mantra_schema::{
     FmtHash,
-    jiff::Zoned,
+    jiff::ZonedDateTime,
     path::{PathExt, RelativePath, RelativePathBuf},
     test_runs::{CoveredFile, TestRun, TestRunSchema},
 };
@@ -255,8 +255,8 @@ async fn collect_well_known<'db, 'c>(
 
 fn to_sub_test_runs(
     shallow_test_run_data: Vec<ShallowTestRun>,
-    coverage_timestamp: Option<&Zoned>,
-) -> (String, Zoned, Vec<TestRun>) {
+    coverage_timestamp: Option<&ZonedDateTime>,
+) -> (String, ZonedDateTime, Vec<TestRun>) {
     let mut test_run_names = Vec::new();
     let mut earliest_utc_date = None;
 
@@ -282,7 +282,7 @@ fn to_sub_test_runs(
             log::warn!(
                 "No timestamp collected in any collected well-known test output. Using local timestamp."
             );
-            Zoned::now()
+            ZonedDateTime::now()
         }
     };
 
@@ -291,7 +291,7 @@ fn to_sub_test_runs(
 
 fn merge_well_known_coverage_data(
     coverage_data: Vec<WellKnownCoverageData>,
-) -> (Vec<CoveredFile>, Option<Zoned>) {
+) -> (Vec<CoveredFile>, Option<ZonedDateTime>) {
     if coverage_data.is_empty() {
         (vec![], None)
     } else if coverage_data.len() == 1 {

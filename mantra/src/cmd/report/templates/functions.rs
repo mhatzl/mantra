@@ -1,7 +1,7 @@
 use std::cell::LazyCell;
 
 use mantra_schema::{
-    jiff::{Zoned, tz::TimeZone},
+    jiff::{ZonedDateTime, tz::TimeZone},
     media_type::MediaType,
     mime_guess::Mime,
     product::ProductId,
@@ -103,11 +103,13 @@ pub(super) fn syntax_highlight_css() -> String {
     })
 }
 
-pub(super) fn formatted_datetime(datetime: ViaDeserialize<Zoned>) -> String {
+pub(super) fn formatted_datetime(datetime: ViaDeserialize<ZonedDateTime>) -> String {
     datetime.to_string()
 }
 
-pub(super) fn formatted_datetime_in_system_timezone(datetime: ViaDeserialize<Zoned>) -> String {
+pub(super) fn formatted_datetime_in_system_timezone(
+    datetime: ViaDeserialize<ZonedDateTime>,
+) -> String {
     datetime.with_time_zone(TimeZone::system()).to_string()
 }
 

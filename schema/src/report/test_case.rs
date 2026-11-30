@@ -1,4 +1,4 @@
-use jiff::{SignedDuration, Zoned};
+use jiff::{SignedDuration, ZonedDateTime};
 use relative_path::RelativePathBuf;
 
 use crate::{
@@ -97,7 +97,7 @@ pub struct TestCaseReportSchema {
     /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
     #[schemars(with = "String")]
     #[serde(default)] // Needed due to: https://github.com/serde-rs/serde/issues/2878
-    pub utc_date: Option<Zoned>,
+    pub utc_date: Option<ZonedDateTime>,
     /// Optional duration about how long the test case took.
     #[schemars(with = "Option<f64>")]
     #[serde(with = "crate::test_runs::duration_as_saturating_seconds_f64", default)]

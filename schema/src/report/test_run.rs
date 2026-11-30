@@ -1,4 +1,4 @@
-use jiff::{SignedDuration, Zoned};
+use jiff::{SignedDuration, ZonedDateTime};
 use relative_path::RelativePathBuf;
 
 use crate::{
@@ -68,7 +68,7 @@ pub struct TestRunReportSchema {
     ///
     /// [req("testcov.test_run.date")]
     #[schemars(with = "String")]
-    pub utc_date: Zoned,
+    pub utc_date: ZonedDateTime,
     pub state: TestState,
     /// Optional description of the test run.
     pub description: Option<FormattableContent>,

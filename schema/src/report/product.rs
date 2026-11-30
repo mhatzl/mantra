@@ -1,4 +1,4 @@
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 
 use crate::{
     Properties,
@@ -26,7 +26,7 @@ pub struct ProductReportSchema {
     /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
     /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
     #[schemars(with = "String")]
-    pub last_collected_date: Zoned,
+    pub last_collected_date: ZonedDateTime,
     pub summary: ProductSummary,
     pub root_requirements: Vec<RequirementReference>,
     pub root_test_runs: Vec<TestRunReference>,

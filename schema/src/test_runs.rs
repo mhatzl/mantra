@@ -1,4 +1,4 @@
-use jiff::{SignedDuration, Zoned};
+use jiff::{SignedDuration, ZonedDateTime};
 
 use crate::media_type::MediaType;
 use crate::path::RelativePathBuf;
@@ -83,9 +83,9 @@ pub struct TestRun {
     /// If no time zone is set, the system one is used as fallback.
     ///
     /// [req("testcov.test_run.date")]
-    #[serde(deserialize_with = "crate::deserialize_zoned")]
+    #[serde(deserialize_with = "crate::deserialize_zoned_datetime")]
     #[schemars(with = "String")]
-    pub utc_date: Zoned,
+    pub utc_date: ZonedDateTime,
     /// Optional description of the test run.
     pub description: Option<String>,
     /// Optional revisions for the test run.
@@ -145,10 +145,10 @@ pub struct TestCase {
     /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
     ///
     /// If no time zone is set, the system one is used as fallback.
-    #[serde(deserialize_with = "crate::deserialize_opt_zoned")]
+    #[serde(deserialize_with = "crate::deserialize_opt_zoned_datetime")]
     #[schemars(with = "String")]
     #[serde(default)] // Needed due to: https://github.com/serde-rs/serde/issues/2878
-    pub utc_date: Option<Zoned>,
+    pub utc_date: Option<ZonedDateTime>,
     /// Optional duration about how long the test case took.
     #[schemars(with = "Option<f64>")]
     #[serde(with = "duration_as_saturating_seconds_f64", default)]
