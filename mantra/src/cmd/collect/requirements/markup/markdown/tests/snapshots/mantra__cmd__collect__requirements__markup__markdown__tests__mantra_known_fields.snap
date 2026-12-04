@@ -2,64 +2,102 @@
 source: mantra/src/cmd/collect/requirements/markup/markdown/tests/mod.rs
 ---
 RequirementSchema(
-  schema_version: "0.9.0",
+  schema_version: "0.10.0",
   product_id: Some("product-id"),
   requirements: [
     Requirement(
       id: "req-1",
       parents: None,
+      children: None,
       title: "Title",
+      kind: None,
       description: None,
       origin: {
         "line": 1,
       },
-      manual_verification: true,
-      deprecated: false,
-      exclude: false,
-      optional: false,
+      manual_verification: Some(true),
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: None,
       replaces: None,
       properties: None,
     ),
     Requirement(
       id: "req-2",
       parents: Some([
-        RequirementPk(
+        RequirementRelation(
           id: "req-1",
           product_id: None,
+          optional: None,
+          aspect: None,
         ),
       ]),
+      children: None,
       title: "Title",
-      description: Some("Some description for the requirement.\n"),
+      kind: None,
+      description: Some("Some description for the requirement."),
       origin: {
         "line": 5,
       },
-      manual_verification: false,
-      deprecated: false,
-      exclude: false,
-      optional: true,
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: Some(true),
+      draft: None,
       replaces: None,
       properties: None,
     ),
     Requirement(
       id: "req-3",
       parents: Some([
-        RequirementPk(
+        RequirementRelation(
           id: "req-1",
           product_id: None,
+          optional: None,
+          aspect: None,
         ),
       ]),
+      children: None,
       title: "Title",
+      kind: None,
       description: None,
       origin: {
         "line": 12,
       },
-      manual_verification: true,
-      deprecated: true,
-      exclude: true,
-      optional: false,
+      manual_verification: Some(true),
+      deprecated: Some(true),
+      exclude: Some(true),
+      optional: None,
+      draft: None,
       replaces: Some([
         "req-2",
       ]),
+      properties: None,
+    ),
+    Requirement(
+      id: "req-4",
+      parents: Some([
+        RequirementRelation(
+          id: "req-3",
+          product_id: None,
+          optional: Some(true),
+          aspect: Some("some-aspect"),
+        ),
+      ]),
+      children: None,
+      title: "Title",
+      kind: Some("riks"),
+      description: None,
+      origin: {
+        "line": 20,
+      },
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: Some(true),
+      replaces: None,
       properties: None,
     ),
   ],
@@ -67,4 +105,8 @@ RequirementSchema(
   origin: Some({
     "file": "mantra_known_fields.md",
   }),
+  media_type: Some([
+    "text/markdown",
+    "text/x-markdown",
+  ]),
 )

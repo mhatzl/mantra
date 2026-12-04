@@ -43,6 +43,7 @@ pub fn deserialize_serde_content<T: serde::de::DeserializeOwned>(
     }
 }
 
+#[allow(unused)]
 pub fn sync_deserialize_from_path<T: serde::de::DeserializeOwned>(
     path: impl AsRef<std::path::Path>,
 ) -> Result<T, anyhow::Error> {

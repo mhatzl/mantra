@@ -1,10 +1,16 @@
+use jiff::ZonedDateTime;
+
 use crate::{
     Properties,
     product::ProductId,
     report::{
-        requirement::RequirementReference, requirements::RequirementsSummary,
-        review::ReviewReference, reviews::ReviewsSummary, test_run::TestRunReference,
-        tests::TestsSummary,
+        formattable_content::FormattableContent,
+        requirement::RequirementReference,
+        requirements::RequirementsSummary,
+        review::ReviewReference,
+        reviews::ReviewsSummary,
+        test_run::TestRunReference,
+        tests::{TestCoverageSummary, TestsSummary},
     },
 };
 
@@ -15,9 +21,12 @@ pub struct ProductReportSchema {
     /// [req("exchange.versioned")]
     #[serde(serialize_with = "crate::serialize_schema_version")]
     pub schema_version: Option<String>,
-    #[serde(with = "time::serde::iso8601")]
+    /// The datetime the product was last collected.
+    ///
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
     #[schemars(with = "String")]
-    pub last_collected_date: time::OffsetDateTime,
+    pub last_collected_date: ZonedDateTime,
     pub summary: ProductSummary,
     pub root_requirements: Vec<RequirementReference>,
     pub root_test_runs: Vec<TestRunReference>,
@@ -54,7 +63,7 @@ pub struct ProductReportSchema {
     /// Optional description of the product.
     ///
     /// TODO: map to requirement
-    pub description: Option<String>,
+    pub description: Option<FormattableContent>,
     /// Optional properties of the product.
     ///
     /// TODO: map to requirement
@@ -76,27 +85,36 @@ impl ProductReportSchema {
 }
 
 #[derive(
-    Debug,
-    Clone,
-    Copy,
-    Default,
-    PartialEq,
-    serde::Serialize,
-    serde::Deserialize,
-    schemars::JsonSchema,
+    Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "snake_case")]
 pub struct ProductSummary {
     pub requirements: RequirementsSummary,
     pub test_cases: TestsSummary,
     pub reviews: ReviewsSummary,
+    pub coverage: TestCoverageSummary,
 }
 
+// Note: Intentionally left out `add_coverage()`, because coverage spans across products and tests.
+// It must therefore be newly queried for each level.
 impl ProductSummary {
-    pub fn add(&mut self, other: &Self) {
-        self.requirements.add(&other.requirements);
-        self.test_cases.add(&other.test_cases);
-        self.reviews.add(&other.reviews);
+    pub fn new(coverage: TestCoverageSummary) -> Self {
+        Self {
+            coverage,
+            ..Default::default()
+        }
+    }
+
+    pub fn add_requirements(&mut self, requirements: &RequirementsSummary) {
+        self.requirements.add(requirements);
+    }
+
+    pub fn add_test_cases(&mut self, test_cases: &TestsSummary) {
+        self.test_cases.add(test_cases);
+    }
+
+    pub fn add_reviews(&mut self, reviews: &ReviewsSummary) {
+        self.reviews.add(reviews);
     }
 }
 

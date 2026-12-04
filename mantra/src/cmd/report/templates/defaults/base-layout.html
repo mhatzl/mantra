@@ -8,80 +8,166 @@
         base() }} {% endblock %}
         <style>
             :root {
-                --side-content-bg: #194e80;
-                --side-content-color: #eee;
+                --header-bg: #10151f;
+                --header-fg: #e6edf3;
+                --header-h: 3.25rem;
+                --sidebar-bg: #0f1626;
+                --sidebar-fg: #9fb0c7;
+                --sidebar-width: 290px;
             }
 
-            header {
-                background: var(--side-content-bg);
-                color: var(--side-content-color);
-                width: 100%;
+            * {
+                box-sizing: border-box;
             }
 
-            .full-width {
+            body {
+                margin: 0;
+                min-height: 100vh;
+            }
+
+            .site-header {
+                position: sticky;
+                top: 0;
+                z-index: 100;
                 display: flex;
-                width: 100%;
-                --nav-width: 280px;
+                align-items: center;
+                height: var(--header-h);
+                padding: 0 1.25rem;
+                background: var(--header-bg);
+                color: var(--header-fg);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+
+            .site-header a {
+                color: var(--header-fg);
+                text-decoration: none;
+            }
+
+            .site-header a:hover {
+                color: #ffffff;
+            }
+
+            .header-title {
+                font-size: 1rem;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+
+            .layout {
+                display: flex;
+                align-items: flex-start;
             }
 
             .sidebar {
-                width: var(--nav-width);
-                min-height: 100vh;
-                background: var(--side-content-bg);
-                color: var(--side-content-color);
+                position: sticky;
+                top: var(--header-h);
+                flex: none;
+                width: var(--sidebar-width);
+                min-width: 16rem;
+                max-width: 42rem;
+                /* Allows resizing the sidebar via the handle in the bottom-right corner. */
+                resize: horizontal;
+                overflow: auto;
+                height: calc(100vh - var(--header-h));
+                padding: 1rem 0.75rem 3rem;
+                background: var(--sidebar-bg);
+                color: var(--sidebar-fg);
+                /* Only show the scrollbar while hovering the sidebar. */
+                scrollbar-width: thin;
+                scrollbar-color: transparent transparent;
             }
 
-            @media (max-width: 750px) {
-                .sidebar {
-                    display: none;
-                }
+            .sidebar:hover {
+                scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
             }
 
-            .sidebar ul {
-                list-style: none;
+            .sidebar::-webkit-scrollbar {
+                width: 8px;
             }
 
-            .sidebar a {
-                display: block;
-                padding-left: 1rem;
-                text-decoration: none;
-                color: var(--side-content-color);
-                transition:
-                    background 0.2s,
-                    color 0.2s;
+            .sidebar::-webkit-scrollbar-thumb {
+                background: transparent;
+                border-radius: 4px;
             }
 
-            .sidebar a:hover {
-                background: rgba(255, 255, 255, 0.08);
-                color: #fff;
+            .sidebar:hover::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.25);
+                border-radius: 4px;
             }
 
             .content {
-                margin: 5rem;
+                flex: 1 1 auto;
+                min-width: 0;
+                max-width: 76rem;
+                margin: 0 auto;
+                padding: 1.5rem 2.5rem 4rem;
+            }
+
+            @media (max-width: 950px) {
+                .sidebar {
+                    display: none;
+                }
+
+                .content {
+                    padding: 1.25rem 1rem 3rem;
+                }
+            }
+
+            /* ---- navigation ---- */
+            .nav-link {
+                display: block;
+                padding: 0.3rem 0.6rem;
+                border-radius: 6px;
+                color: var(--sidebar-fg);
+                text-decoration: none;
+                font-size: 0.9rem;
+                line-height: 1.35;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .nav-link:hover,
+            .nav-link:active {
+                background: rgba(255, 255, 255, 0.07);
+                color: #ffffff;
+            }
+
+            .nav-root {
+                font-weight: 700;
+                color: #ffffff;
+            }
+
+            .nav-section {
+                margin-top: 1rem;
+            }
+
+            .nav-list {
+                list-style: none;
+                margin: 0.15rem 0 0.4rem;
+                padding-left: 0.85rem;
+                border-left: 1px solid rgba(255, 255, 255, 0.14);
+            }
+
+            .nav-list li {
+                margin: 0;
             }
         </style>
     </head>
     <body>
-        <header>
+        <header class="site-header">
             {% block header %}
-            <p
-                style="
-                    text-align: center;
-                    margin: 0;
-                    padding-bottom: 1rem;
-                    padding-top: 0.5rem;
-                "
+            <a class="header-title" href="{{ path_to_root }}/index.html"
+                >Mantra Report</a
             >
-                <strong>Mantra Report</strong>
-            </p>
             {% endblock %}
         </header>
 
-        <div class="full-width">
-            <div class="sidebar">
+        <div class="layout">
+            <aside class="sidebar">
                 {% block nav %} {% from 'nav.html' import nav_item %} {{
                 nav_item(nav, path_to_root) }} {% endblock %}
-            </div>
+            </aside>
             <main class="content">{% block content %}{% endblock %}</main>
         </div>
     </body>

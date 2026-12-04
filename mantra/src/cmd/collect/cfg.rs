@@ -1,30 +1,65 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use mantra_schema::{
-    Origin, Properties,
-    path::RelativePathBuf,
-    product::{Product, ProductId},
-};
+use anyhow::Context;
+use mantra_schema::{Origin, Properties, path::RelativePathBuf, product::ProductId};
 
+use crate::cfg::{MantraConfigFile, ResolvedProductConfig};
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CollectConfig {
     /// Path to the mantra config file that is used to collect the data.
-    pub cfg_filepath: PathBuf,
-    pub args: CollectArguments,
-    pub envs: CollectEnvironmentVariables,
-    pub product: Product,
-    pub requirements: Vec<CollectRequirementsConfig>,
-    pub annotations: Vec<CollectAnnotationsConfig>,
-    pub test_runs: Vec<CollectTestRunsConfig>,
-    pub reviews: Vec<CollectReviewsConfig>,
-    pub lsif: Vec<CollectLsifConfig>,
+    pub(super) cfg_filepath: PathBuf,
+    pub(super) product_cfgs: Vec<ResolvedProductConfig>,
+    pub(super) args: CollectArguments,
+    pub(super) envs: CollectEnvironmentVariables,
 }
 
-#[derive(Debug, Default, Clone, clap::Args)]
+impl CollectConfig {
+    pub fn new(
+        cfg_filepath: PathBuf,
+        cfg_file: MantraConfigFile,
+        args: CollectArguments,
+        envs: CollectEnvironmentVariables,
+    ) -> Result<Self, anyhow::Error> {
+        let mut product_cfgs = Vec::with_capacity(cfg_file.products.len());
+
+        for product_cfg in cfg_file.products {
+            product_cfgs.push(
+                product_cfg
+                    .resolve(&cfg_file.inheritable_product_cfg)
+                    .context("Failed to resolve a product")?,
+            );
+        }
+
+        Ok(Self {
+            cfg_filepath,
+            product_cfgs,
+            args,
+            envs,
+        })
+    }
+
+    pub fn cfg_filepath(&self) -> &Path {
+        &self.cfg_filepath
+    }
+
+    pub fn product_cfgs(&self) -> &[ResolvedProductConfig] {
+        &self.product_cfgs
+    }
+
+    pub fn args(&self) -> &CollectArguments {
+        &self.args
+    }
+
+    pub fn envs(&self) -> &CollectEnvironmentVariables {
+        &self.envs
+    }
+}
+
+#[derive(
+    Debug, Default, Clone, clap::Args, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
 pub struct CollectArguments {
-    /// `true`: tells mantra to replace previously collected content
-    /// even if the stored hash is equal to the new one.
-    #[arg(long)]
-    pub replace_hashed: bool,
     /// Mantra will only collect data for this product ID.
     #[arg(long)]
     pub product_id: Option<ProductId>,
@@ -34,7 +69,42 @@ pub struct CollectArguments {
     /// Mantra will set the given value as version for the product identified by the product ID.
     #[arg(long, requires = "product_id")]
     pub product_version: Option<String>,
+    #[arg(value_enum, long, default_value_t)]
+    pub mode: CollectMode,
 }
+
+/// The collection mode of `mantra collect`.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Default,
+    PartialEq,
+    Eq,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
+    clap::ValueEnum,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum CollectMode {
+    /// Assumes that all relevant information is collected in one collection.
+    /// Data that is not present in this collection will be deleted from the database.
+    ///
+    /// This is the default mode.
+    #[default]
+    RemoveOutdated,
+    /// Assumes that newly collected data only adds new information,
+    /// and therefore previous collected data remains valid for further analysis.
+    ///
+    /// Choose this mode for example if you want to add new tests or reviews,
+    /// without affecting previous collected tests and reviews.
+    Additive,
+}
+
+#[derive(
+    Debug, Default, Clone, clap::Args, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
 pub struct CollectEnvironmentVariables {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]

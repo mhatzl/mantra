@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        select gj.content\n        from Requirements r, RequirementCollectConfigs rc, ConfigCollectedSchemas cs, GeneralJson gj\n        where r.product_id = $1 and r.id = $2\n        and r.schema_hash = cs.schema_hash\n        and cs.product_id = r.product_id\n        and cs.cfg_entry = rc.cfg_entry\n        and rc.product_id = r.product_id\n        and gj.hash = rc.origin_hash\n        order by cs.cfg_entry\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "content",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "GeneralJson",
+            "name": "content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "520f3b1210632d5c77ac73a340f5c209a757efd73ea8348d508ae9bc85ebf95f"
+}

@@ -4,49 +4,51 @@
 
 **M**anuels **AN**forderungs-**TRA**cing (or **MAN**aged **TRA**cing)
 
-*mantra* is a tool for easier tracing between requirements, implementation, and tests.
+*mantra* is a tool to keep track of requirements, their implementation state, and whether they have been verified.
 
-While requirements define the intent, implementation and testing define the actual state.
-Requirements traceability is an approach to keep those two sides synchronized,
-by mapping requirements to their implementations and tests. This mapping then allows to aggregate
-the [state](https://github.com/mhatzl/mantra/wiki/5-REQ-requirement#reqstate-requirement-states) of requirements
-and also has the benefit that navigating through a codebase becomes easier.
+While requirements define the intent, implementation and verifications define the actual state.
+Requirements traceability is an approach to keep those sides synchronized,
+by mapping requirements to their implementations and verifications.
+This mapping then allows to aggregate the [state](docs/requirements/requirement.md#requirementstate-requirement-states) of requirements,
+and has the benefit that navigating through a codebase becomes easier.
 
 **Requirement states handled by *mantra*:**
-- **Failed** ... At least one test mapping to the requirement has failed
-- **Verified** ... Requirements that fulfill *mantra*'s [`verified` conditions](https://github.com/mhatzl/mantra/wiki/5-REQ-requirement#reqstateverified-verified-requirements)
-- **Skipped** ... At least one test mapping to the requirement was skipped
-- **Unverified** ... Requirements that don't fulfill *mantra*'s [`verified` conditions](https://github.com/mhatzl/mantra/wiki/5-REQ-requirement#reqstateverified-verified-requirements)
-- **Deprecated** ... For requirements that have been marked as [deprecated](https://github.com/mhatzl/mantra/wiki/5-REQ-requirement#reqdeprecate-deprecate-requirements)
-- **Excluded** ... For requirements that have been marked as [excluded](https://github.com/mhatzl/mantra/wiki/5-REQ-requirement#reqexclude-exclude-requirements)
+- `verified` ... See [Verified requirements](docs/requirements/requirement.md#requirementstateverified-verified-requirements)
+- `failed` ... See [Failed requirements](docs/requirements/requirement.md#requirementstatefailed-failed-requirements)
+- `skipped` ... See [Skipped requirements](docs/requirements/requirement.md#requirementstateskipped-skipped-requirements)
+- `unknown` ... See [Unknown requirements](docs/requirements/requirement.md#requirementstateunknown-unknown-requirements)
+- `excluded` ... See [Excluded requirements](docs/requirements/requirement.md#requirementstateexcluded-excluded-requirements)
+- `deprecated` ... See [Deprecated requirements](docs/requirements/requirement.md#requirementstatedeprecated-deprecated-requirements)
+- `draft` ... See [Draft requirements](docs/requirements/requirement.md#requirementstatedraft-draft-requirements)
+- `partially-verfied` ... See [Partially verified requirements](docs/requirements/requirement.md#requirementstatepartially-verified-partially-verified-requirements)
+- `satisfied` ... See [Satisfied requirements](docs/requirements/requirement.md#requirementstatesatisfied-satisfied-requirements)
 
 Since requirements may be structured in a hierarchical manner,
-*mantra* has a set of [rules](https://github.com/mhatzl/mantra/wiki/5-REQ-requirement#reqstate-requirement-states)
-that define how requirement states of children indirectly affect the state of their parents.
-This hierarchical state transfer helps to reduce the effort to track requirements,
+*mantra* consideres the states of children when resolving the state of their parents.
+This hierarchical state transfer helps to reduce the effort to track high-level requirements directly,
 because at best, only leaf requirements (those without children) must be traced explicitly.
 
-**The high-level usage flow of *mantra* is:**
+**The usage flow of *mantra* is:**
 1. Configure where *mantra* should collect data from
 2. Add or modify requirements, giving each a unique ID
-3. Implement requirements, adding traces to requirements using their IDs
-4. Write tests, again adding traces to requirements using their IDs
+3. Implement requirements, optionally adding `satisfy` traces to requirements using their IDs
+4. Create tests, adding `verify` traces to requirements using their IDs
 5. Optional: Create manual reviews e.g. to verify hard-to-test requirements
 6. Run `mantra collect`
 7. Run `mantra report` to generate a requirements traceability report
-8. Repeat from step 2 until the project is complete
+8. Repeat from step 2 until the product is complete
 
 For a quick overview of those steps, see the [getting-started section](#getting-started) below.
-More details about using and configuring *mantra* may be found in the `/docs/usage` folder.
-The goals, requirements, and decisions behind *mantra* are documented under `/docs/wiki`, which is also published on *mantra*'s [GitHub wiki](https://github.com/mhatzl/mantra/wiki).
+More details about using and configuring *mantra* may be found in the [docs/usage](docs/usage/README.md) folder.
+The requirements for *mantra* itself are documented under [docs/requirements](docs/requirements/README.md).
 
 **Note:** Currently, focus is on support for Rust code, but built-in support for other languages is planned.
 If your language is not supported directly, you may create your own tooling that extracts relevant information
-and converts it into a format *mantra* understands following *mantra*'s JSON schemas available at `schema-gen/generated`.
+and converts it into a format *mantra* understands following *mantra*'s JSON schemas available at [schema-gen/generated](schema-gen/generated).
 
 ## Installation
 
-*mantra* is a Rust project with native C dependencies.
+*mantra* is a Rust tool with native C dependencies.
 
 You will need the following dependencies to install *mantra*:
 
@@ -63,12 +65,12 @@ cargo install --locked mantra
 ## Usage
 
 This section provides a high-level overview to get you started using *mantra*.
-For more details, take a look at the `/docs/usage` folder.
+For more details, take a look at the [docs/usage](docs/usage/README.md) folder.
 
 In order to use *mantra* for Rust projects, you typically want the following prerequisites installed:
 
-* [`cargo-nextest`](https://nexte.st/) (usually via `cargo install --locked cargo-nextest`)
-* [`grcov`](https://github.com/mozilla/grcov/) (usually via `cargo install --locked grcov`)
+* [`cargo-nextest`](https://nexte.st/) to run tests and get a JUnit report (usually via `cargo install --locked cargo-nextest`)
+* [`grcov`](https://github.com/mozilla/grcov/) to get code coverage data in the Cobertura format (usually via `cargo install --locked grcov`)
 
 ### Configuring *mantra*
 
@@ -121,7 +123,7 @@ Test and code coverage results are expected under `target/nextest/default`, with
 Files containing manual reviews are expected to be located under the `reviews/` folder
 following the `ReviewSchema`.
 
-More details related to *mantra*'s configuration file can be found under `/docs/usage/configuration.md`.
+More details related to *mantra*'s configuration file can be found under [docs/usage/configuration.md](docs/usage/configuration.md).
 
 ### Defining Requirements
 
@@ -182,7 +184,7 @@ it is not strictly required.
 Besides the mandatory fields, `gs-req-2` also sets `manual_verification`,
 which marks the requirement and its children to require manual verification via at least one review.
 Marking `gs-req-1.sub-1` as `optional` tells *mantra* that parent requirements may be `verified`
-even if `gs-req-1.sub-1` is `unverified` or `skipped`.
+even if `gs-req-1.sub-1` is not `verified`.
 
 #### Markdown Syntax
 
@@ -296,16 +298,16 @@ The review below verifies the manual requirement `gs-req-2`:
 {
     reviews: [{
         name: "First review",
-        utc_date: "2026-05-17T17:00utc-01",
+        utc_date: "2026-05-17T17:00[Europe/Berlin]",
         authors: ["Manuel"],
         revisions: [{
-            nr: 1,
+            number: 1,
             authors: ["Manuel"],
-            comment: "Initial review"
+            summary: "Initial review"
         }],
         requirements: [{
             id: "gs-req-2",
-            comment: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         }]
     }]
 }

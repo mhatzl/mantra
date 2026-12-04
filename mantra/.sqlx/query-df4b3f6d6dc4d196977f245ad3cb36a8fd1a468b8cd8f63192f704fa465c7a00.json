@@ -1,0 +1,45 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        select\n            cov_filepath,\n            cov_line,\n            case\n                -- covered\n                when count(*) filter (where cov_state = $1) > 0 then $1\n                -- excluded\n                when count(*) filter (where cov_state = $2) > 0 then $2\n                -- uncovered\n                when count(*) filter (where cov_state = $3) > 0 then $3\n                -- anything else is unknown\n                else $4\n            end as \"cov_state!:i64\"\n        from ResolvedLineCoverageStates\n        group by cov_filepath, cov_line\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "cov_filepath",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ResolvedLineCoverageStates",
+            "name": "cov_filepath"
+          }
+        }
+      },
+      {
+        "name": "cov_line",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ResolvedLineCoverageStates",
+            "name": "cov_line"
+          }
+        }
+      },
+      {
+        "name": "cov_state!:i64",
+        "ordinal": 2,
+        "type_info": "Null",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "df4b3f6d6dc4d196977f245ad3cb36a8fd1a468b8cd8f63192f704fa465c7a00"
+}

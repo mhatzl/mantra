@@ -2,14 +2,14 @@ use std::str::FromStr;
 
 use anyhow::{Context, anyhow, bail};
 use comrak::{
-    Node, Options,
-    nodes::{ListType, NodeValue},
+    Node,
+    nodes::{LineColumn, ListType, NodeValue},
 };
-use mantra_lang_tracing::collect::collector::AnnotationCollector;
 use mantra_schema::{
     Properties, SCHEMA_VERSION,
+    media_type::MediaType,
     product::ProductId,
-    requirements::{ReqId, Requirement, RequirementPk, RequirementSchema},
+    requirements::{ReqId, Requirement, RequirementRelation, RequirementSchema},
 };
 
 use crate::cmd::collect::{
@@ -46,6 +46,58 @@ pub mod origin {
         pub fn to_value(self) -> Result<serde_json::Value, serde_json::Error> {
             serde_json::to_value(self)
         }
+    }
+}
+
+/// Byte-offset index over the original Markdown source.
+///
+/// Comrak's `sourcepos` values are 1-based line numbers and 1-based UTF-8 bytec olumns,
+/// where `line_offsets[i]` is the byte offset of line `i + 1`.
+/// A node's original source text is exactly `source[start..=end]` with
+/// `start = line_offsets[start.line - 1] + start.column - 1` and
+/// `end   = line_offsets[end.line - 1] + end.column - 1`
+/// (both columns are 1-based byte columns; `end.column` points at the node's
+/// last byte, which `..=` includes). This allows slicing the original source
+/// out of the document instead of re-formatting the AST.
+struct SourceIndex {
+    line_offsets: Vec<usize>,
+}
+
+impl SourceIndex {
+    fn new(source: &str) -> Self {
+        let mut line_offsets = vec![0];
+        for (i, b) in source.bytes().enumerate() {
+            if b == b'\n' {
+                line_offsets.push(i + 1);
+            }
+        }
+        Self { line_offsets }
+    }
+
+    /// Byte offset of the 1-based `line` / byte `column`.
+    fn offset(&self, line: usize, column: usize) -> Option<usize> {
+        let line_start = *self.line_offsets.get(line.checked_sub(1)?)?;
+        line_start.checked_add(column.checked_sub(1)?)
+    }
+
+    /// The original source between `start` and `end` (both inclusive).
+    fn slice<'a>(&self, source: &'a str, start: &LineColumn, end: &LineColumn) -> Option<&'a str> {
+        let start = self.offset(start.line, start.column)?;
+        // `end.column` is the 1-based column of the node's last byte, so
+        // `offset` yields its 0-based byte index and `..=` includes that byte.
+        let end = self.offset(end.line, end.column)?;
+        source.get(start..=end)
+    }
+
+    /// The original source from the start of the first node to the end of the last node.
+    fn slice_nodes<'a>(&self, source: &'a str, nodes: &[Node<'_>]) -> Option<&'a str> {
+        let first = nodes.first()?;
+        let last = nodes.last()?;
+        self.slice(
+            source,
+            &first.data().sourcepos.start,
+            &last.data().sourcepos.end,
+        )
     }
 }
 
@@ -108,7 +160,8 @@ pub fn collect_requirements(
         )
     };
 
-    let requirements = extract_requirements(top_nodes)?;
+    let source_index = SourceIndex::new(file.content);
+    let requirements = extract_requirements(top_nodes, file.content, &source_index)?;
 
     if requirements.is_empty() {
         Ok(None)
@@ -119,6 +172,7 @@ pub fn collect_requirements(
             requirements,
             properties,
             origin,
+            media_type: Some(MediaType::from_ext("md")),
         }))
     }
 }
@@ -138,6 +192,8 @@ fn extract_requirements(
     mut top_nodes: std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<Vec<Requirement>, anyhow::Error> {
     while top_nodes
         .peek()
@@ -153,9 +209,10 @@ fn extract_requirements(
         let line = node.data().sourcepos.start.line;
 
         if matches!(node.data().value, NodeValue::Heading(_))
-            && let Some(req_heading) = extract_requirement_heading(node).with_context(|| {
-                format!("Failed extracting a requirement heading at line '{line}'")
-            })?
+            && let Some(req_heading) = extract_requirement_heading(node, source, source_index)
+                .with_context(|| {
+                    format!("Failed extracting a requirement heading at line '{line}'")
+                })?
         {
             let mut requirement = Requirement::new_minimal(
                 req_heading.id,
@@ -163,7 +220,7 @@ fn extract_requirements(
                 RequirementOrigin { line }.to_value()?,
             );
 
-            fill_req_body(&mut requirement, &mut top_nodes).with_context(|| {
+            fill_req_body(&mut requirement, &mut top_nodes, source, source_index).with_context(|| {
                 format!("Failed to parse the requirement body for the requirement '{}' defined at line '{}'", requirement.id, line)
             })?;
 
@@ -187,14 +244,16 @@ fn extract_requirements(
     Ok(requirements)
 }
 
-fn starts_with_metadata_entry(node: Node) -> bool {
+fn starts_with_metadata_entry(node: Node, source: &str, source_index: &SourceIndex) -> bool {
     if let Some(item) = node.first_child()
         && let Some(paragraph) = item.first_child()
         && matches!(paragraph.data().value, NodeValue::Paragraph)
         && let Some(first_child) = paragraph.first_child()
     {
         match &first_child.data().value {
-            NodeValue::Text(_) => flattened_content(paragraph.children()).contains(':'),
+            NodeValue::Text(_) => {
+                flattened_content(paragraph.children(), source, source_index).contains(':')
+            }
             NodeValue::Strong => first_child.first_child().is_some_and(|key_node| {
                 matches!(
                     &key_node.data().value,
@@ -216,6 +275,8 @@ struct RequirementHeading {
 
 fn extract_requirement_heading(
     heading_node: Node,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<Option<RequirementHeading>, anyhow::Error> {
     let line = heading_node.data().sourcepos.start.line;
     let mut children = heading_node.children();
@@ -226,12 +287,10 @@ fn extract_requirement_heading(
     {
         let req_id = ReqId::from_str(&enclosed_id.literal)?;
 
-        let title_part = children.fold(String::new(), |mut base, n| {
-            let mut s = String::new();
-            let _ = comrak::format_commonmark(n, &Options::default(), &mut s);
-            base.push_str(&s);
-            base
-        });
+        let title_nodes: Vec<_> = children.collect();
+        let title_part = source_index
+            .slice_nodes(source, &title_nodes)
+            .unwrap_or_default();
 
         let trimmed = title_part.trim();
 
@@ -245,7 +304,7 @@ fn extract_requirement_heading(
                 )
             }
 
-            let title = origify_content(title.trim());
+            let title = title.trim();
 
             if title.is_empty() {
                 bail!("Missing title after ':' for the requirement definition");
@@ -268,39 +327,43 @@ fn fill_req_body(
     top_nodes: &mut std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<(), anyhow::Error> {
-    if let Some(req_fields) = extract_leading_metadata(top_nodes)? {
-        requirement.deprecated = req_fields.deprecated.unwrap_or_default();
-        requirement.exclude = req_fields.exclude.unwrap_or_default();
-        requirement.manual_verification = req_fields.manual_verification.unwrap_or_default();
-        requirement.optional = req_fields.optional.unwrap_or_default();
+    if let Some(req_fields) = extract_leading_metadata(top_nodes, source, source_index)? {
+        requirement.deprecated = req_fields.deprecated;
+        requirement.exclude = req_fields.exclude;
+        requirement.manual_verification = req_fields.manual_verification;
+        requirement.optional = req_fields.optional;
         requirement.parents = req_fields.parents;
+        requirement.children = req_fields.children;
         requirement.properties = req_fields.properties;
         requirement.replaces = req_fields.replaces;
+        requirement.kind = req_fields.kind;
+        requirement.draft = req_fields.draft;
     }
 
-    let mut description: Option<String> = None;
+    let mut body_nodes: Vec<Node> = Vec::new();
 
     while let Some(peeked) = top_nodes.peek()
         && (!matches!(peeked.data().value, NodeValue::Heading(_))
-            || extract_requirement_heading(peeked).ok().flatten().is_none())
+            || extract_requirement_heading(peeked, source, source_index)
+                .ok()
+                .flatten()
+                .is_none())
     {
         let next = top_nodes
             .next()
             .expect("Peek above ensures that there is a node");
 
-        let mut s = String::new();
-        comrak::format_commonmark(next, &Options::default(), &mut s)?;
-        s = origify_content(&s);
-
-        if let Some(desc) = description.as_mut() {
-            desc.push_str(&s);
-        } else {
-            description = Some(s)
-        }
+        body_nodes.push(next);
     }
 
-    requirement.description = description;
+    // Slice the original source from the first to the last body node, so that
+    // blank lines between blocks and code blocks are preserved as written.
+    requirement.description = source_index
+        .slice_nodes(source, &body_nodes)
+        .map(str::to_string);
 
     Ok(())
 }
@@ -309,6 +372,8 @@ fn extract_leading_metadata(
     top_nodes: &mut std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<Option<ReqFields>, anyhow::Error> {
     let Some(node) = top_nodes.peek() else {
         return Ok(None);
@@ -322,7 +387,7 @@ fn extract_leading_metadata(
         return Ok(None);
     }
 
-    if !starts_with_metadata_entry(*node) {
+    if !starts_with_metadata_entry(node, source, source_index) {
         bail!("Leading bullet list must contain key-value metadata.");
     }
 
@@ -330,41 +395,51 @@ fn extract_leading_metadata(
         .next()
         .expect("Peek above ensures that there is a node");
 
-    extract_req_fields(node.children().peekable())
+    extract_req_fields(node.children().peekable(), source, source_index)
         .context("Failed to extract requirement fields from the bullet list")
         .map(Some)
 }
 
 #[derive(Default)]
 struct ReqFields {
-    parents: Option<Vec<RequirementPk>>,
+    parents: Option<Vec<RequirementRelation>>,
+    children: Option<Vec<RequirementRelation>>,
     manual_verification: Option<bool>,
     deprecated: Option<bool>,
     exclude: Option<bool>,
     optional: Option<bool>,
     replaces: Option<Vec<ReqId>>,
+    kind: Option<String>,
+    draft: Option<bool>,
     properties: Option<Properties>,
 }
 
+#[derive(PartialEq, Eq)]
 enum FieldKey {
     Parents,
+    Children,
     ManualVerification,
     Deprecated,
     Exclude,
     Optional,
     Replaces,
     Properties,
+    Kind,
+    Draft,
 }
 
 impl FieldKey {
     fn from_str(s: &str) -> Self {
         match s.to_lowercase().as_str() {
             "parents" => FieldKey::Parents,
+            "children" => FieldKey::Children,
             "manual verification" | "manual" => FieldKey::ManualVerification,
             "deprecated" => FieldKey::Deprecated,
             "exclude" => FieldKey::Exclude,
             "optional" => FieldKey::Optional,
             "replaces" => FieldKey::Replaces,
+            "kind" => FieldKey::Kind,
+            "draft" => FieldKey::Draft,
             _ => FieldKey::Properties,
         }
     }
@@ -374,11 +449,14 @@ impl std::fmt::Display for FieldKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             FieldKey::Parents => write!(f, "Parents"),
+            FieldKey::Children => write!(f, "Children"),
             FieldKey::ManualVerification => write!(f, "Manual Verification"),
             FieldKey::Deprecated => write!(f, "Deprecated"),
             FieldKey::Exclude => write!(f, "Exclude"),
             FieldKey::Optional => write!(f, "Optional"),
             FieldKey::Replaces => write!(f, "Replaces"),
+            FieldKey::Kind => write!(f, "Kind"),
+            FieldKey::Draft => write!(f, "Draft"),
             FieldKey::Properties => write!(f, "Properties"),
         }
     }
@@ -388,6 +466,8 @@ fn extract_req_fields(
     mut children: std::iter::Peekable<
         comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
     >,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> Result<ReqFields, anyhow::Error> {
     let mut fields = ReqFields::default();
 
@@ -408,14 +488,14 @@ fn extract_req_fields(
         {
             let _ = para_children.next(); // skip key child
 
-            let value = flattened_content(para_children);
+            let value = flattened_content(para_children, source, source_index);
 
-            (origify_content(key), value)
+            (key.to_string(), value)
         } else if matches!(first_child.data().value, NodeValue::Text(_)) {
-            let kv = flattened_content(para_children);
+            let kv = flattened_content(para_children, source, source_index);
 
             if let Some((key, value)) = kv.split_once(':') {
-                (origify_content(key), origify_content(value))
+                (key.to_string(), value.to_string())
             } else {
                 bail!(
                     "List key-value entry is missing the ':' delimiter at line '{}'",
@@ -433,42 +513,22 @@ fn extract_req_fields(
         let field_key = FieldKey::from_str(&raw_key);
 
         match field_key {
-            FieldKey::Parents => {
-                // TODO: replace with proper parents field parsing
-                // This is a workaround that uses the similarity of Rust attrbiute macros and the Parents field syntax.
-                // Since Rust traces do not currently support trace properties and parent requirements are references like traces,
-                // the syntax is identical.
+            FieldKey::Parents | FieldKey::Children => {
+                let relations: Vec<RequirementRelation> = json5::from_str(&raw_value)
+                    .map_err(|err| anyhow!(err).context(format!("Property key: '{}'", raw_key)))?;
 
-                // Faking trace syntax by turning '["req-id"]' into '[req("req-id")]'
-                let val = raw_value.replacen("[", "[req(", 1);
-                let Some((modified_list, _)) = val.rsplit_once(']') else {
-                    bail!(
-                        "Parents field value must be a list of requirement references and end with ']'"
-                    );
-                };
-
-                let annotations =
-                    mantra_lang_tracing::collect::rust::RustCodeCollector::collect_relative(
-                        &format!("#{})] fn foo() {{}}", modified_list.replace('\\', "")),
-                        key_paragraph.data().sourcepos.start.line.try_into()?,
-                    )?;
-
-                if annotations.traces.is_empty() {
-                    bail!("No parent IDs found in '{}'", raw_value);
-                } else if annotations.traces.len() > 1 {
-                    bail!("More than one list of requirements was detected.");
-                }
-
-                let parent_refs = annotations
-                    .traces
-                    .into_iter()
-                    .next()
-                    .expect("Checked above that exactly one entry exists");
-
-                if fields.parents.is_some() {
-                    bail!("Duplicate entry! Key 'Parents' has been set more than once");
+                if field_key == FieldKey::Parents {
+                    if fields.parents.is_some() {
+                        bail!("Duplicate entry! Key 'Parents' has been set more than once");
+                    } else {
+                        fields.parents = Some(relations);
+                    }
                 } else {
-                    fields.parents = Some(parent_refs.ids);
+                    if fields.children.is_some() {
+                        bail!("Duplicate entry! Key 'Children' has been set more than once");
+                    } else {
+                        fields.children = Some(relations);
+                    }
                 }
             }
             FieldKey::ManualVerification => {
@@ -493,6 +553,16 @@ fn extract_req_fields(
                     fields.replaces = Some(req_ids);
                 }
             }
+            FieldKey::Kind => {
+                let kind: String = json5::from_str(&raw_value)?;
+
+                if fields.kind.is_some() {
+                    bail!("Duplicate entry! Key 'Kind' has been set more than once");
+                } else {
+                    fields.kind = Some(kind);
+                }
+            }
+            FieldKey::Draft => update_bool(&mut fields.draft, &raw_value).context("Key: Draft")?,
             FieldKey::Properties => {
                 let value: serde_json::Value = json5::from_str(&raw_value)?;
 
@@ -510,23 +580,18 @@ fn extract_req_fields(
     Ok(fields)
 }
 
+/// The original source text covered by the given inline nodes, from the start
+/// of the first to the end of the last node.
 fn flattened_content(
     children: comrak::arena_tree::Children<'_, std::cell::RefCell<comrak::nodes::Ast>>,
+    source: &str,
+    source_index: &SourceIndex,
 ) -> String {
-    let content = children.fold(String::new(), |mut base, n| {
-        let mut s = String::new();
-        let _ = comrak::format_commonmark(n, &Options::default(), &mut s);
-        base.push_str(&s);
-        base
-    });
-
-    origify_content(&content)
-}
-
-fn origify_content(content: &str) -> String {
-    // comrak escapes potential Markdown tokens that didn't result in a Markdown item.
-    // Since there seems to be no way to get the original content, *unescaping* seems to be the closest way to get to the original.
-    content.replace("\\", "").replace("\\", "")
+    let nodes: Vec<_> = children.collect();
+    source_index
+        .slice_nodes(source, &nodes)
+        .unwrap_or_default()
+        .to_string()
 }
 
 fn match_bool(s: &str) -> Result<bool, anyhow::Error> {

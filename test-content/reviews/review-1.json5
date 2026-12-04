@@ -1,29 +1,28 @@
 {
     reviews: [{
         name: "First review",
-        utc_date: "2026-05-17T17:00utc-01",
+        utc_date: "2026-05-17 17:00",
         authors: ["Manuel"],
         revisions: [{
-            nr: 1,
+            number: 1,
             authors: ["Manuel"],
-            comment: "Initial review"
+            summary: "Initial review"
         },{
-            nr: 2,
+            number: 2,
             authors: ["Manuel"],
-            comment: "Add revision"
+            summary: "Add revision"
         }],
         requirements: [{
             id: "req-1",
-            comment: "Verifying the requirement"
+            rationale: "Verifying the requirement"
         }],
         test_run_overrides: [{
-            name: "0b149ef4-7230-43e2-8167-81fb5d1ff645/mantra::well_known_tests",
-            utc_date: "+002026-05-11T09:24:00.110000000Z",
+            name: "overrideable-test-run",
             test_cases: [{
-                name: "mantra::well_known_tests/second_test",
+                name: "passed-covering-lines",
                 state: {
                     new: "passed",
-                    comment: "Test state override"
+                    rationale: "Test state override"
                 }
             }]
         }]

@@ -1,0 +1,59 @@
+<!--
+ The 'origin_listitem' macro displays the origins of an artifact page (e.g. 'requirement.html',
+ but it can be used the same way for reviews, test runs, ... as well, since all report schemas
+ carry `origin`, `schema_origin` and `config_origins`).
+ Overwrite this macro if you have a custom origin, but want to keep the default artifact page template.
+
+ **Note:** The macro expects the following parameters:
+ - `product`: metadata of the product the requirement belongs to.
+   May be used to create links to the repository of the product.
+ - `schema_origin`: optional origin of the schema the requirement was defined with.
+ - `origin`: optional origin of the requirement itself.
+ - `config_origins`: optional list of origins of the collect configs that collected the schema
+   the requirement was collected with.
+
+ The macro emits a `<dt>`/`<dd>` pair for the origin and, if config origins are set,
+ an additional pair for them, for use inside a `<dl>`.
+-->
+{% macro origin_listitem(product, schema_origin, origin, config_origins) -%}
+{%- if schema_origin or origin -%}
+<dt>Origin</dt>
+<dd>
+    {%- if schema_origin and schema_origin.file -%}
+        {%- if origin and origin.line -%}
+            {%- if product.repository and product.base -%}
+                <a href="{{ product.repository }}/blob/{{ product.base }}/{{ schema_origin.file }}#L{{ origin.line }}"
+                    >{{ schema_origin.file }}#L{{ origin.line }}</a
+                >
+            {%- else -%}
+                {{ schema_origin.file }}#L{{ origin.line }}
+            {%- endif -%}
+        {%- else -%}
+            {%- if product.repository and product.base -%}
+                <a href="{{ product.repository }}/blob/{{ product.base }}/{{ schema_origin.file }}"
+                    >{{ schema_origin.file }}</a
+                >
+            {%- else -%}
+                {{ schema_origin.file }}
+            {%- endif -%}
+        {%- endif -%}
+    {%- elif origin -%}
+        <code>{{ origin | tojson }}</code>
+    {%- else -%}
+        <code>{{ schema_origin | tojson }}</code>
+    {%- endif -%}
+</dd>
+{%- endif -%}
+{%- if config_origins -%}
+<dt>Config origins</dt>
+<dd>
+    <ul class="link-list">
+        {%- for config_origin in config_origins %}
+        <li>
+            <code>{{ config_origin | tojson }}</code>
+        </li>
+        {%- endfor %}
+    </ul>
+</dd>
+{%- endif -%}
+{%- endmacro %}

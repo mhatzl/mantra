@@ -1,1080 +1,1239 @@
-<!--
-CSS gotten from https://github.com/dhg/Skeleton/tree/88f03612b05f093e3f235ced77cf89d3a8fcf846
+{#
+    Shared display macros and the base styles used by the default report templates.
 
-Modified: Removed "Raleway" font
--->
+    The macros may also be used in custom templates:
+    {% from "base-style.html" import state_badge, formattable %}
 
-{% macro normalize() %}
+    **Note:** The `base()` macro must be called in the `<head>` of every HTML page for the styles to be included.
+#}
+
+{% macro state_badge(state) -%}
+<span class="badge state-{{ state }}">{{ state | replace("_", " ") }}</span>
+{%- endmacro %}
+
+{% macro optional_badge() -%}
+<span class="badge badge-optional" title="This requirement is optional."
+    >optional</span
+>
+{%- endmacro %}
+
+{% macro manual_badge() -%}
+<span
+    class="badge badge-manual"
+    title="This requirement requires manual verification by at least one review, independent of tests covering it."
+    >manual</span
+>
+{%- endmacro %}
+
+{% macro product_badge(product_id) -%}
+<span
+    class="badge badge-product"
+    title="Requirement of another product."
+    >{{ product_id }}</span
+>
+{%- endmacro %}
+
+{% macro attr_state(state) -%}
+{%- if state == "true" or state == "inherited_true" -%}
+<span class="badge badge-yes">yes</span>
+{%- else -%}
+<span class="muted">no</span>
+{%- endif -%}
+{%- if state == "inherited_true" or state == "inherited_false" -%}
+<span
+    class="badge badge-inherited"
+    title="Value inherited from a parent requirement."
+    >inherited</span
+>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro trace_badge(kind) -%}
+<span class="badge trace-badge-{{ kind }}">{{ kind }}</span>
+{%- endmacro %}
+
+{#
+    Renders a `FormattableContent` as HTML if possible, prefixed with a `Rationale` label.
+    Falls back to the plain content, or to `fallback` if no content is set.
+#}
+{% macro rationale(content, fallback="") -%}
+{%- if content -%}
+<span class="rationale-label">Rationale:</span>
+{{ formattable(content, fallback) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro formattable(content, fallback="") -%}
+{%- if content -%}
+    {%- set html = format_html(content) -%}
+    {%- if html -%}
+        {{ html | safe }}
+    {%- elif content.content is defined -%}
+        {{ content.content }}
+    {%- else -%}
+        {{ content }}
+    {%- endif -%}
+{%- elif fallback -%}
+    <p class="muted">{{ fallback }}</p>
+{%- else -%}
+    <p class="muted">None.</p>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro stat_bar(label, cnt, percentage, state) -%}
+<div class="stat-row">
+    <span class="stat-row-label">{{ label }}</span>
+    <div class="stat-row-bar">
+        <div class="stat-bar-fill state-{{ state }}" style="width: {{ percentage | round(1) }}%"></div>
+    </div>
+    <span class="stat-row-value">{{ cnt }}</span>
+    <span class="stat-row-pct">{{ percentage | round(1) }}%</span>
+</div>
+{%- endmacro %}
+
+{% macro trace_item(trace) -%}
+<span class="trace"
+    ><code>{{ trace.path }}{% if trace.line %}#L{{ trace.line }}{% endif %}</code>
+    {{ trace_badge(trace.kind) }}</span
+>
+{%- endmacro %}
+
+{#
+    The following link macros render a link with state and requirement related badges.
+    A differing `product_id` is highlighted with a product badge.
+    They are meant to be used inside a `.link-list` or `.inline-list`.
+#}
+{% macro req_link(req, path_to_root, product_id) -%}
+<a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html">{{ req.id }}</a>
+{{ state_badge(req.state) }}{% if req.optional %} {{ optional_badge() }}{% endif %}{% if req.manual %} {{ manual_badge() }}{% endif %}{% if req.product_id != product_id %} {{ product_badge(req.product_id) }}{% endif %}
+{%- endmacro %}
+
+{% macro test_run_link(run, path_to_root) -%}
+<a href="{{ path_to_root }}/{{ test_run_url_path(run) }}.html">{{ run.name }}</a>
+{{ state_badge(run.state) }}
+{%- endmacro %}
+
+{% macro test_case_link(case_ref, path_to_root) -%}
+<a href="{{ path_to_root }}/{{ test_case_url_path(case_ref) }}.html"
+    >{{ case_ref.test_case_name }}</a
+>
+{{ state_badge(case_ref.state) }}
+{%- endmacro %}
+
+{% macro review_link(review, path_to_root) -%}
+<a href="{{ path_to_root }}/{{ review_url_path(review) }}.html"
+    >{{ review.name }}</a
+>
+{{ state_badge(review.state) }}
+{%- endmacro %}
+
+{% macro test_ref_link(test_ref, path_to_root) -%}
+{%- if test_ref.test_run -%}
+<span class="muted">Test run:</span>
+{{ test_run_link(test_ref.test_run, path_to_root) }}
+{%- else -%}
+<span class="muted">Test case:</span>
+{{ test_case_link(test_ref.test_case, path_to_root) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro requirements_summary(summary) -%}
+<div class="stat-grid">
+    <div class="stat">
+        <span class="stat-label">Total</span>
+        <span class="stat-value">{{ summary.total }}</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Verified</span>
+        <span class="stat-value state-verified">{{ summary.verified.cnt }}</span>
+        <span class="stat-sub">{{ summary.verified.percentage | round(1) }}% of total</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Failed</span>
+        <span class="stat-value state-failed">{{ summary.failed.cnt }}</span>
+        <span class="stat-sub">{{ summary.failed.percentage | round(1) }}% of total</span>
+    </div>
+</div>
+<div class="stat-bars">
+    {{ stat_bar("Verified", summary.verified.cnt, summary.verified.percentage, "verified") }}
+    {{ stat_bar("Partially verified", summary.partially_verified.cnt, summary.partially_verified.percentage, "partially_verified") }}
+    {{ stat_bar("Satisfied", summary.satisfied.cnt, summary.satisfied.percentage, "satisfied") }}
+    {{ stat_bar("Failed", summary.failed.cnt, summary.failed.percentage, "failed") }}
+    {{ stat_bar("Skipped", summary.skipped.cnt, summary.skipped.percentage, "skipped") }}
+    {{ stat_bar("Unknown", summary.unknown.cnt, summary.unknown.percentage, "unknown") }}
+    {{ stat_bar("Draft", summary.draft.cnt, summary.draft.percentage, "draft") }}
+    {{ stat_bar("Deprecated", summary.deprecated.cnt, summary.deprecated.percentage, "deprecated") }}
+    {{ stat_bar("Excluded", summary.excluded.cnt, summary.excluded.percentage, "excluded") }}
+</div>
+<div class="note-grid">
+    <div class="note">
+        <span class="note-label">Mandatory requirements verified</span>
+        <span class="note-value"
+            >{{ summary.mandatory_verified.cnt }} /
+            {{ summary.mandatory_total.cnt }}</span
+        >
+        <span class="note-sub"
+            >{{ summary.mandatory_verified.percentage | round(1) }}% of mandatory
+            requirements</span
+        >
+    </div>
+    <div class="note">
+        <span class="note-label">Manual verification satisfied</span>
+        <span class="note-value"
+            >{{ summary.manuals_verified.cnt }} /
+            {{ summary.manuals_total.cnt }}</span
+        >
+        <span class="note-sub"
+            >{{ summary.manuals_verified.percentage | round(1) }}% of requirements
+            requiring manual verification</span
+        >
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro tests_summary(summary) -%}
+<div class="stat-grid">
+    <div class="stat">
+        <span class="stat-label">Total</span>
+        <span class="stat-value">{{ summary.total }}</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Passed</span>
+        <span class="stat-value state-passed">{{ summary.passed.cnt }}</span>
+        <span class="stat-sub">{{ summary.passed.percentage | round(1) }}% of total</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Failed</span>
+        <span class="stat-value state-failed">{{ summary.failed.cnt }}</span>
+        <span class="stat-sub">{{ summary.failed.percentage | round(1) }}% of total</span>
+    </div>
+</div>
+<div class="stat-bars">
+    {{ stat_bar("Passed", summary.passed.cnt, summary.passed.percentage, "passed") }}
+    {{ stat_bar("Failed", summary.failed.cnt, summary.failed.percentage, "failed") }}
+    {{ stat_bar("Skipped", summary.skipped.cnt, summary.skipped.percentage, "skipped") }}
+    {{ stat_bar("Unknown", summary.unknown.cnt, summary.unknown.percentage, "unknown") }}
+    {{ stat_bar("Obsolete", summary.obsolete.cnt, summary.obsolete.percentage, "obsolete") }}
+</div>
+{%- endmacro %}
+
+{% macro reviews_summary(summary) -%}
+<div class="stat-grid">
+    <div class="stat">
+        <span class="stat-label">Total</span>
+        <span class="stat-value">{{ summary.total }}</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Valid</span>
+        <span class="stat-value state-valid">{{ summary.valid.cnt }}</span>
+        <span class="stat-sub">{{ summary.valid.percentage | round(1) }}% of total</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Obsolete</span>
+        <span class="stat-value state-obsolete">{{ summary.obsolete.cnt }}</span>
+        <span class="stat-sub">{{ summary.obsolete.percentage | round(1) }}% of total</span>
+    </div>
+</div>
+<div class="stat-bars">
+    {{ stat_bar("Valid", summary.valid.cnt, summary.valid.percentage, "valid") }}
+    {{ stat_bar("Obsolete", summary.obsolete.cnt, summary.obsolete.percentage, "obsolete") }}
+</div>
+{%- endmacro %}
+
+{% macro coverage_summary(summary) -%}
+<div class="stat-grid">
+    <div class="stat">
+        <span class="stat-label">Lines total</span>
+        <span class="stat-value">{{ summary.total }}</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Covered</span>
+        <span class="stat-value state-covered">{{ summary.covered.cnt }}</span>
+        <span class="stat-sub">{{ summary.covered.percentage | round(1) }}% of lines</span>
+    </div>
+    <div class="stat">
+        <span class="stat-label">Uncovered</span>
+        <span class="stat-value state-uncovered">{{ summary.uncovered.cnt }}</span>
+        <span class="stat-sub">{{ summary.uncovered.percentage | round(1) }}% of lines</span>
+    </div>
+</div>
+<div class="stat-bars">
+    {{ stat_bar("Covered", summary.covered.cnt, summary.covered.percentage, "covered") }}
+    {{ stat_bar("Uncovered", summary.uncovered.cnt, summary.uncovered.percentage, "uncovered") }}
+    {{ stat_bar("Excluded", summary.excluded.cnt, summary.excluded.percentage, "excluded") }}
+    {{ stat_bar("Overridden covered", summary.overridden_covered.cnt, summary.overridden_covered.percentage, "overridden-covered") }}
+    {{ stat_bar("Overridden uncovered", summary.overridden_uncovered.cnt, summary.overridden_uncovered.percentage, "overridden-uncovered") }}
+    {{ stat_bar("Overridden excluded", summary.overridden_excluded.cnt, summary.overridden_excluded.percentage, "overridden-excluded") }}
+    {{ stat_bar("Unknown", summary.unknown.cnt, summary.unknown.percentage, "unknown") }}
+</div>
+{%- endmacro %}
+
+{% macro traces_summary(summary) -%}
+<div class="stat-bars">
+    {{ stat_bar("Verifying", summary.verifies.cnt, summary.verifies.percentage, "verified") }}
+    {{ stat_bar("Satisfying", summary.satisfies.cnt, summary.satisfies.percentage, "satisfied") }}
+    {{ stat_bar("Clarifying", summary.clarifies.cnt, summary.clarifies.percentage, "unknown") }}
+    {{ stat_bar("Plain links", summary.links.cnt, summary.links.percentage, "excluded") }}
+</div>
+{%- endmacro %}
+
+{% macro properties_kv(props) -%}
+<details class="props">
+    <summary>Properties</summary>
+    <dl class="kv-grid">
+        {% for key, value in props | items %}
+        <dt>{{ key }}</dt>
+        <dd>{% if value is string %}{{ value }}{% else %}{{ value | tojson }}{% endif %}</dd>
+        {% endfor %}
+    </dl>
+</details>
+{%- endmacro %}
+
+{# Accepts either a single property map (e.g. `schema.properties`)
+   or a list of property maps (e.g. `schema.config_properties`). #}
+{% macro properties_details(properties) -%}
+{% if properties %}
+    {% if properties is mapping %}
+        {{ properties_kv(properties) }}
+    {% else %}
+        {% for props in properties %}
+        {{ properties_kv(props) }}
+        {% endfor %}
+    {% endif %}
+{% endif %}
+{%- endmacro %}
+
+{% macro req_state_section(title, reqs, path_to_root, product_id) -%}
+<section class="section">
+    <h2>{{ title }} <span class="count">{{ reqs | length }}</span></h2>
+    {% if reqs %}
+    <ul class="link-list">
+        {% for req in reqs %}
+        <li>{{ req_link(req, path_to_root, product_id) }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">None.</p>
+    {% endif %}
+</section>
+{%- endmacro %}
+
+{% macro test_run_state_section(title, runs, path_to_root) -%}
+<section class="section">
+    <h2>{{ title }} <span class="count">{{ runs | length }}</span></h2>
+    {% if runs %}
+    <ul class="link-list">
+        {% for run in runs %}
+        <li>{{ test_run_link(run, path_to_root) }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">None.</p>
+    {% endif %}
+</section>
+{%- endmacro %}
+
+{% macro test_case_state_list(cases, path_to_root) -%}
+{% if cases %}
+<ul class="link-list">
+    {% for case_ref in cases %}
+    <li>{{ test_case_link(case_ref, path_to_root) }}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="muted">None.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro related_requirements(reqs, path_to_root, product_id) -%}
+{% if reqs %}
+<ul class="related-list">
+    {% for req in reqs %}
+    <li>
+        {{ req_link(req.req, path_to_root, product_id) }}
+        {% if req.kind.traced %}
+        <span class="badge badge-traced">traced</span>
+        <ul class="inline-list">
+            {% for trace in req.kind.traced %}
+            <li>{{ trace_item(trace) }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <span class="badge badge-direct">direct</span>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No related requirements found.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro coverage_details(coverage) -%}
+{% if coverage.covered_traces %}
+<h3 class="section-title">
+    Covered traces <span class="count">{{ coverage.covered_traces | length }}</span>
+</h3>
+<ul class="inline-list">
+    {% for trace in coverage.covered_traces %}
+    <li>{{ trace_item(trace) }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% if coverage.covered_files %}
+<h3 class="section-title">
+    Covered files <span class="count">{{ coverage.covered_files | length }}</span>
+</h3>
+<ul class="inline-list">
+    {% for file in coverage.covered_files %}
+    <li><code>{{ file.filepath }}</code></li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% if not coverage.covered_traces and not coverage.covered_files %}
+<p class="muted">No covered traces or files.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro coverage_overrides(overrides) -%}
+<div class="table-wrap">
+    <table class="data">
+        <thead>
+            <tr>
+                <th>File</th>
+                <th>Line</th>
+                <th>Original hits</th>
+                <th>Coverage</th>
+                <th>Rationale</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file in overrides %}
+            {% for cl in file.lines %}
+            <tr>
+                <td><code>{{ file.filepath }}</code></td>
+                <td>{{ cl.nr }}</td>
+                <td>
+                    {% if cl.original_hits is defined %}
+                    {{ cl.original_hits }}
+                    {% else %}
+                    <span class="muted">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if cl.covered is defined %}
+                    {% if cl.covered %}
+                    <span class="badge state-covered">covered</span>
+                    {% else %}
+                    <span class="badge state-uncovered">uncovered</span>
+                    {% endif %}
+                    {% else %}
+                    <span class="muted">-</span>
+                    {% endif %}
+                </td>
+                <td>{{ formattable(cl.rationale) }}</td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{%- endmacro %}
+
+{% macro review_overrides(reviews, path_to_root) -%}
+{% if reviews %}
+<ul class="link-list">
+    {% for review in reviews %}
+    <li>{{ review_link(review, path_to_root) }}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No results overridden by reviews.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro log_output(logs) -%}
+{% if logs %}
+{% for log in logs %}
+<details class="log">
+    <summary>{{ log.source | capitalize }}</summary>
+    <pre><code>{{ log.content }}</code></pre>
+</details>
+{% endfor %}
+{% else %}
+<p class="muted">No logs captured.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro revisions_table(revisions) -%}
+{% if revisions %}
+<div class="table-wrap">
+    <table class="data">
+        <thead>
+            <tr>
+                <th>Nr.</th>
+                <th>Authors</th>
+                <th>Summary</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for revision in revisions %}
+            <tr>
+                <td>{{ revision.number }}</td>
+                <td>{{ revision.authors | join(", ") }}</td>
+                <td>{{ formattable(revision.summary) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="muted">No revisions.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro base() %}
 <style>
-    /*! normalize.css v3.0.2 | MIT License | git.io/normalize */
-
-    /**
- * 1. Set default font family to sans-serif.
- * 2. Prevent iOS text size adjust after orientation change, without disabling
- *    user zoom.
- */
-
-    html {
-        font-family: sans-serif; /* 1 */
-        -ms-text-size-adjust: 100%; /* 2 */
-        -webkit-text-size-adjust: 100%; /* 2 */
+    /* ------------------------------------------------------------------ */
+    /* Base                                                                */
+    /* ------------------------------------------------------------------ */
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
     }
 
-    /**
- * Remove default margin.
- */
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
 
     body {
         margin: 0;
-    }
-
-    /* HTML5 display definitions
-   ========================================================================== */
-
-    /**
- * Correct `block` display not defined for any HTML5 element in IE 8/9.
- * Correct `block` display not defined for `details` or `summary` in IE 10/11
- * and Firefox.
- * Correct `block` display not defined for `main` in IE 11.
- */
-
-    article,
-    aside,
-    details,
-    figcaption,
-    figure,
-    footer,
-    header,
-    hgroup,
-    main,
-    menu,
-    nav,
-    section,
-    summary {
-        display: block;
-    }
-
-    /**
- * 1. Correct `inline-block` display not defined in IE 8/9.
- * 2. Normalize vertical alignment of `progress` in Chrome, Firefox, and Opera.
- */
-
-    audio,
-    canvas,
-    progress,
-    video {
-        display: inline-block; /* 1 */
-        vertical-align: baseline; /* 2 */
-    }
-
-    /**
- * Prevent modern browsers from displaying `audio` without controls.
- * Remove excess height in iOS 5 devices.
- */
-
-    audio:not([controls]) {
-        display: none;
-        height: 0;
-    }
-
-    /**
- * Address `[hidden]` styling not present in IE 8/9/10.
- * Hide the `template` element in IE 8/9/11, Safari, and Firefox < 22.
- */
-
-    [hidden],
-    template {
-        display: none;
-    }
-
-    /* Links
-   ========================================================================== */
-
-    /**
- * Remove the gray background color from active links in IE 10.
- */
-
-    a {
-        background-color: transparent;
-    }
-
-    /**
- * Improve readability when focused and also mouse hovered in all browsers.
- */
-
-    a:active,
-    a:hover {
-        outline: 0;
-    }
-
-    /* Text-level semantics
-   ========================================================================== */
-
-    /**
- * Address styling not present in IE 8/9/10/11, Safari, and Chrome.
- */
-
-    abbr[title] {
-        border-bottom: 1px dotted;
-    }
-
-    /**
- * Address style set to `bolder` in Firefox 4+, Safari, and Chrome.
- */
-
-    b,
-    strong {
-        font-weight: bold;
-    }
-
-    /**
- * Address styling not present in Safari and Chrome.
- */
-
-    dfn {
-        font-style: italic;
-    }
-
-    /**
- * Address variable `h1` font-size and margin within `section` and `article`
- * contexts in Firefox 4+, Safari, and Chrome.
- */
-
-    h1 {
-        font-size: 2em;
-        margin: 0.67em 0;
-    }
-
-    /**
- * Address styling not present in IE 8/9.
- */
-
-    mark {
-        background: #ff0;
-        color: #000;
-    }
-
-    /**
- * Address inconsistent and variable font size in all browsers.
- */
-
-    small {
-        font-size: 80%;
-    }
-
-    /**
- * Prevent `sub` and `sup` affecting `line-height` in all browsers.
- */
-
-    sub,
-    sup {
-        font-size: 75%;
-        line-height: 0;
-        position: relative;
-        vertical-align: baseline;
-    }
-
-    sup {
-        top: -0.5em;
-    }
-
-    sub {
-        bottom: -0.25em;
-    }
-
-    /* Embedded content
-   ========================================================================== */
-
-    /**
- * Remove border when inside `a` element in IE 8/9/10.
- */
-
-    img {
-        border: 0;
-    }
-
-    /**
- * Correct overflow not hidden in IE 9/10/11.
- */
-
-    svg:not(:root) {
-        overflow: hidden;
-    }
-
-    /* Grouping content
-   ========================================================================== */
-
-    /**
- * Address margin not present in IE 8/9 and Safari.
- */
-
-    figure {
-        margin: 1em 40px;
-    }
-
-    /**
- * Address differences between Firefox and other browsers.
- */
-
-    hr {
-        -moz-box-sizing: content-box;
-        box-sizing: content-box;
-        height: 0;
-    }
-
-    /**
- * Contain overflow in all browsers.
- */
-
-    pre {
-        overflow: auto;
-    }
-
-    /**
- * Address odd `em`-unit font size rendering in all browsers.
- */
-
-    code,
-    kbd,
-    pre,
-    samp {
-        font-family: monospace, monospace;
-        font-size: 1em;
-    }
-
-    /* Forms
-   ========================================================================== */
-
-    /**
- * Known limitation: by default, Chrome and Safari on OS X allow very limited
- * styling of `select`, unless a `border` property is set.
- */
-
-    /**
- * 1. Correct color not being inherited.
- *    Known issue: affects color of disabled elements.
- * 2. Correct font properties not being inherited.
- * 3. Address margins set differently in Firefox 4+, Safari, and Chrome.
- */
-
-    button,
-    input,
-    optgroup,
-    select,
-    textarea {
-        color: inherit; /* 1 */
-        font: inherit; /* 2 */
-        margin: 0; /* 3 */
-    }
-
-    /**
- * Address `overflow` set to `hidden` in IE 8/9/10/11.
- */
-
-    button {
-        overflow: visible;
-    }
-
-    /**
- * Address inconsistent `text-transform` inheritance for `button` and `select`.
- * All other form control elements do not inherit `text-transform` values.
- * Correct `button` style inheritance in Firefox, IE 8/9/10/11, and Opera.
- * Correct `select` style inheritance in Firefox.
- */
-
-    button,
-    select {
-        text-transform: none;
-    }
-
-    /**
- * 1. Avoid the WebKit bug in Android 4.0.* where (2) destroys native `audio`
- *    and `video` controls.
- * 2. Correct inability to style clickable `input` types in iOS.
- * 3. Improve usability and consistency of cursor style between image-type
- *    `input` and others.
- */
-
-    button,
-html input[type="button"], /* 1 */
-input[type="reset"],
-input[type="submit"] {
-        -webkit-appearance: button; /* 2 */
-        cursor: pointer; /* 3 */
-    }
-
-    /**
- * Re-set default cursor for disabled elements.
- */
-
-    button[disabled],
-    html input[disabled] {
-        cursor: default;
-    }
-
-    /**
- * Remove inner padding and border in Firefox 4+.
- */
-
-    button::-moz-focus-inner,
-    input::-moz-focus-inner {
-        border: 0;
-        padding: 0;
-    }
-
-    /**
- * Address Firefox 4+ setting `line-height` on `input` using `!important` in
- * the UA stylesheet.
- */
-
-    input {
-        line-height: normal;
-    }
-
-    /**
- * It's recommended that you don't attempt to style these elements.
- * Firefox's implementation doesn't respect box-sizing, padding, or width.
- *
- * 1. Address box sizing set to `content-box` in IE 8/9/10.
- * 2. Remove excess padding in IE 8/9/10.
- */
-
-    input[type="checkbox"],
-    input[type="radio"] {
-        box-sizing: border-box; /* 1 */
-        padding: 0; /* 2 */
-    }
-
-    /**
- * Fix the cursor style for Chrome's increment/decrement buttons. For certain
- * `font-size` values of the `input`, it causes the cursor style of the
- * decrement button to change from `default` to `text`.
- */
-
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-        height: auto;
-    }
-
-    /**
- * 1. Address `appearance` set to `searchfield` in Safari and Chrome.
- * 2. Address `box-sizing` set to `border-box` in Safari and Chrome
- *    (include `-moz` to future-proof).
- */
-
-    input[type="search"] {
-        -webkit-appearance: textfield; /* 1 */
-        -moz-box-sizing: content-box;
-        -webkit-box-sizing: content-box; /* 2 */
-        box-sizing: content-box;
-    }
-
-    /**
- * Remove inner padding and search cancel button in Safari and Chrome on OS X.
- * Safari (but not Chrome) clips the cancel button when the search input has
- * padding (and `textfield` appearance).
- */
-
-    input[type="search"]::-webkit-search-cancel-button,
-    input[type="search"]::-webkit-search-decoration {
-        -webkit-appearance: none;
-    }
-
-    /**
- * Define consistent border, margin, and padding.
- */
-
-    fieldset {
-        border: 1px solid #c0c0c0;
-        margin: 0 2px;
-        padding: 0.35em 0.625em 0.75em;
-    }
-
-    /**
- * 1. Correct `color` not being inherited in IE 8/9/10/11.
- * 2. Remove padding so people aren't caught out if they zero out fieldsets.
- */
-
-    legend {
-        border: 0; /* 1 */
-        padding: 0; /* 2 */
-    }
-
-    /**
- * Remove default vertical scrollbar in IE 8/9/10/11.
- */
-
-    textarea {
-        overflow: auto;
-    }
-
-    /**
- * Don't inherit the `font-weight` (applied by a rule above).
- * NOTE: the default cannot safely be changed in Chrome and Safari on OS X.
- */
-
-    optgroup {
-        font-weight: bold;
-    }
-
-    /* Tables
-   ========================================================================== */
-
-    /**
- * Remove most spacing between table cells.
- */
-
-    table {
-        border-collapse: collapse;
-        border-spacing: 0;
-    }
-
-    td,
-    th {
-        padding: 0;
-    }
-</style>
-{% endmacro %} {% macro skeleton() %}
-<style>
-    /*
-* Skeleton V2.0.4
-* Copyright 2014, Dave Gamache
-* www.getskeleton.com
-* Free to use under the MIT license.
-* http://www.opensource.org/licenses/mit-license.php
-* 12/29/2014
-*/
-
-    /* Table of contents
-––––––––––––––––––––––––––––––––––––––––––––––––––
-- Grid
-- Base Styles
-- Typography
-- Links
-- Buttons
-- Forms
-- Lists
-- Code
-- Tables
-- Spacing
-- Utilities
-- Clearing
-- Media Queries
-*/
-
-    /* Grid
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    .container {
-        position: relative;
-        width: 100%;
-        max-width: 960px;
-        margin: 0 auto;
-        padding: 0 20px;
-        box-sizing: border-box;
-    }
-    .column,
-    .columns {
-        width: 100%;
-        float: left;
-        box-sizing: border-box;
-    }
-
-    /* For devices larger than 400px */
-    @media (min-width: 400px) {
-        .container {
-            width: 85%;
-            padding: 0;
-        }
-    }
-
-    /* For devices larger than 550px */
-    @media (min-width: 550px) {
-        .container {
-            width: 80%;
-        }
-        .column,
-        .columns {
-            margin-left: 4%;
-        }
-        .column:first-child,
-        .columns:first-child {
-            margin-left: 0;
-        }
-
-        .one.column,
-        .one.columns {
-            width: 4.66666666667%;
-        }
-        .two.columns {
-            width: 13.3333333333%;
-        }
-        .three.columns {
-            width: 22%;
-        }
-        .four.columns {
-            width: 30.6666666667%;
-        }
-        .five.columns {
-            width: 39.3333333333%;
-        }
-        .six.columns {
-            width: 48%;
-        }
-        .seven.columns {
-            width: 56.6666666667%;
-        }
-        .eight.columns {
-            width: 65.3333333333%;
-        }
-        .nine.columns {
-            width: 74%;
-        }
-        .ten.columns {
-            width: 82.6666666667%;
-        }
-        .eleven.columns {
-            width: 91.3333333333%;
-        }
-        .twelve.columns {
-            width: 100%;
-            margin-left: 0;
-        }
-
-        .one-third.column {
-            width: 30.6666666667%;
-        }
-        .two-thirds.column {
-            width: 65.3333333333%;
-        }
-
-        .one-half.column {
-            width: 48%;
-        }
-
-        /* Offsets */
-        .offset-by-one.column,
-        .offset-by-one.columns {
-            margin-left: 8.66666666667%;
-        }
-        .offset-by-two.column,
-        .offset-by-two.columns {
-            margin-left: 17.3333333333%;
-        }
-        .offset-by-three.column,
-        .offset-by-three.columns {
-            margin-left: 26%;
-        }
-        .offset-by-four.column,
-        .offset-by-four.columns {
-            margin-left: 34.6666666667%;
-        }
-        .offset-by-five.column,
-        .offset-by-five.columns {
-            margin-left: 43.3333333333%;
-        }
-        .offset-by-six.column,
-        .offset-by-six.columns {
-            margin-left: 52%;
-        }
-        .offset-by-seven.column,
-        .offset-by-seven.columns {
-            margin-left: 60.6666666667%;
-        }
-        .offset-by-eight.column,
-        .offset-by-eight.columns {
-            margin-left: 69.3333333333%;
-        }
-        .offset-by-nine.column,
-        .offset-by-nine.columns {
-            margin-left: 78%;
-        }
-        .offset-by-ten.column,
-        .offset-by-ten.columns {
-            margin-left: 86.6666666667%;
-        }
-        .offset-by-eleven.column,
-        .offset-by-eleven.columns {
-            margin-left: 95.3333333333%;
-        }
-
-        .offset-by-one-third.column,
-        .offset-by-one-third.columns {
-            margin-left: 34.6666666667%;
-        }
-        .offset-by-two-thirds.column,
-        .offset-by-two-thirds.columns {
-            margin-left: 69.3333333333%;
-        }
-
-        .offset-by-one-half.column,
-        .offset-by-one-half.columns {
-            margin-left: 52%;
-        }
-    }
-
-    /* Base Styles
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    /* NOTE
-html is set to 62.5% so that all the REM measurements throughout Skeleton
-are based on 10px sizing. So basically 1.5rem = 15px :) */
-    html {
-        font-size: 62.5%;
-    }
-    body {
-        font-size: 1.5em; /* currently ems cause chrome bug misinterpreting rems on body element */
-        line-height: 1.6;
-        font-weight: 400;
         font-family:
-            "HelveticaNeue", "Helvetica Neue", Helvetica, Arial, sans-serif;
-        color: #222;
+            system-ui,
+            -apple-system,
+            "Segoe UI",
+            Roboto,
+            "Helvetica Neue",
+            Arial,
+            sans-serif;
+        font-size: 1rem;
+        line-height: 1.6;
+        background: var(--bg);
+        color: var(--text);
     }
 
-    /* Typography
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
     h1,
     h2,
     h3,
     h4,
     h5,
     h6 {
-        margin-top: 0;
-        margin-bottom: 2rem;
-        font-weight: 300;
-    }
-    h1 {
-        font-size: 4rem;
-        line-height: 1.2;
-        letter-spacing: -0.1rem;
-    }
-    h2 {
-        font-size: 3.6rem;
-        line-height: 1.25;
-        letter-spacing: -0.1rem;
-    }
-    h3 {
-        font-size: 3rem;
+        margin: 0 0 0.8rem;
+        font-weight: 600;
         line-height: 1.3;
-        letter-spacing: -0.1rem;
+        overflow-wrap: break-word;
     }
+
+    h1 {
+        font-size: 1.9rem;
+    }
+
+    h2 {
+        font-size: 1.3rem;
+    }
+
+    h3 {
+        font-size: 1.1rem;
+    }
+
     h4 {
-        font-size: 2.4rem;
-        line-height: 1.35;
-        letter-spacing: -0.08rem;
+        font-size: 1rem;
     }
+
     h5 {
-        font-size: 1.8rem;
-        line-height: 1.5;
-        letter-spacing: -0.05rem;
+        font-size: 0.95rem;
     }
+
     h6 {
-        font-size: 1.5rem;
-        line-height: 1.6;
-        letter-spacing: 0;
+        font-size: 0.9rem;
     }
 
-    /* Larger than phablet */
-    @media (min-width: 550px) {
-        h1 {
-            font-size: 5rem;
-        }
-        h2 {
-            font-size: 4.2rem;
-        }
-        h3 {
-            font-size: 3.6rem;
-        }
-        h4 {
-            font-size: 3rem;
-        }
-        h5 {
-            font-size: 2.4rem;
-        }
-        h6 {
-            font-size: 1.5rem;
-        }
-    }
-
-    p {
-        margin-top: 0;
-    }
-
-    /* Links
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    a {
-        color: #1eaedb;
-    }
-    a:hover {
-        color: #0fa0ce;
-    }
-
-    /* Buttons
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    .button,
-    button,
-    input[type="submit"],
-    input[type="reset"],
-    input[type="button"] {
-        display: inline-block;
-        height: 38px;
-        padding: 0 30px;
-        color: #555;
-        text-align: center;
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 38px;
-        letter-spacing: 0.1rem;
-        text-transform: uppercase;
-        text-decoration: none;
-        white-space: nowrap;
-        background-color: transparent;
-        border-radius: 4px;
-        border: 1px solid #bbb;
-        cursor: pointer;
-        box-sizing: border-box;
-    }
-    .button:hover,
-    button:hover,
-    input[type="submit"]:hover,
-    input[type="reset"]:hover,
-    input[type="button"]:hover,
-    .button:focus,
-    button:focus,
-    input[type="submit"]:focus,
-    input[type="reset"]:focus,
-    input[type="button"]:focus {
-        color: #333;
-        border-color: #888;
-        outline: 0;
-    }
-    .button.button-primary,
-    button.button-primary,
-    input[type="submit"].button-primary,
-    input[type="reset"].button-primary,
-    input[type="button"].button-primary {
-        color: #fff;
-        background-color: #33c3f0;
-        border-color: #33c3f0;
-    }
-    .button.button-primary:hover,
-    button.button-primary:hover,
-    input[type="submit"].button-primary:hover,
-    input[type="reset"].button-primary:hover,
-    input[type="button"].button-primary:hover,
-    .button.button-primary:focus,
-    button.button-primary:focus,
-    input[type="submit"].button-primary:focus,
-    input[type="reset"].button-primary:focus,
-    input[type="button"].button-primary:focus {
-        color: #fff;
-        background-color: #1eaedb;
-        border-color: #1eaedb;
-    }
-
-    /* Forms
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    input[type="email"],
-    input[type="number"],
-    input[type="search"],
-    input[type="text"],
-    input[type="tel"],
-    input[type="url"],
-    input[type="password"],
-    textarea,
-    select {
-        height: 38px;
-        padding: 6px 10px; /* The 6px vertically centers text on FF, ignored by Webkit */
-        background-color: #fff;
-        border: 1px solid #d1d1d1;
-        border-radius: 4px;
-        box-shadow: none;
-        box-sizing: border-box;
-    }
-    /* Removes awkward default styles on some inputs for iOS */
-    input[type="email"],
-    input[type="number"],
-    input[type="search"],
-    input[type="text"],
-    input[type="tel"],
-    input[type="url"],
-    input[type="password"],
-    textarea {
-        -webkit-appearance: none;
-        -moz-appearance: none;
-        appearance: none;
-    }
-    textarea {
-        min-height: 65px;
-        padding-top: 6px;
-        padding-bottom: 6px;
-    }
-    input[type="email"]:focus,
-    input[type="number"]:focus,
-    input[type="search"]:focus,
-    input[type="text"]:focus,
-    input[type="tel"]:focus,
-    input[type="url"]:focus,
-    input[type="password"]:focus,
-    textarea:focus,
-    select:focus {
-        border: 1px solid #33c3f0;
-        outline: 0;
-    }
-    label,
-    legend {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-weight: 600;
-    }
-    fieldset {
-        padding: 0;
-        border-width: 0;
-    }
-    input[type="checkbox"],
-    input[type="radio"] {
-        display: inline;
-    }
-    label > .label-body {
-        display: inline-block;
-        margin-left: 0.5rem;
-        font-weight: normal;
-    }
-
-    /* Lists
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    ul {
-        list-style: circle inside;
-    }
-    ol {
-        list-style: decimal inside;
-    }
-    ol,
-    ul {
-        padding-left: 0;
-        margin-top: 0;
-    }
-    ul ul,
-    ul ol,
-    ol ol,
-    ol ul {
-        margin: 1.5rem 0 1.5rem 3rem;
-        font-size: 90%;
-    }
-    li {
-        margin-bottom: 1rem;
-    }
-
-    /* Code
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    code {
-        padding: 0.2rem 0.5rem;
-        margin: 0 0.2rem;
-        font-size: 90%;
-        white-space: nowrap;
-        background: #f1f1f1;
-        border: 1px solid #e1e1e1;
-        border-radius: 4px;
-    }
-    pre > code {
-        display: block;
-        padding: 1rem 1.5rem;
-        white-space: pre;
-    }
-
-    /* Tables
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    th,
-    td {
-        padding: 12px 15px;
-        text-align: left;
-        border-bottom: 1px solid #e1e1e1;
-    }
-    th:first-child,
-    td:first-child {
-        padding-left: 0;
-    }
-    th:last-child,
-    td:last-child {
-        padding-right: 0;
-    }
-
-    /* Spacing
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    button,
-    .button {
-        margin-bottom: 1rem;
-    }
-    input,
-    textarea,
-    select,
-    fieldset {
-        margin-bottom: 1.5rem;
-    }
-    pre,
-    blockquote,
-    dl,
-    figure,
-    table,
     p,
     ul,
     ol,
-    form {
-        margin-bottom: 2.5rem;
+    dl,
+    pre,
+    table {
+        margin: 0 0 1rem;
     }
 
-    /* Utilities
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    .u-full-width {
+    ul,
+    ol {
+        padding-left: 1.5rem;
+    }
+
+    a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+
+    a:hover,
+    a:active {
+        color: var(--accent-hover);
+    }
+
+    code,
+    pre,
+    samp,
+    kbd {
+        font-family:
+            ui-monospace,
+            SFMono-Regular,
+            Menlo,
+            Consolas,
+            "Liberation Mono",
+            monospace;
+    }
+
+    pre {
+        overflow-x: auto;
+    }
+
+    pre,
+    pre > code {
+        background: transparent;
+        border: none;
+        white-space: pre;
+    }
+
+    /* Syntax highlighting: CSS generated by syntect using its built-in themes */
+    {{ syntax_highlight_css() | safe }}
+
+    table {
         width: 100%;
-        box-sizing: border-box;
+        border-collapse: collapse;
     }
-    .u-max-full-width {
+
+    th,
+    td {
+        padding: 0.4rem 0.7rem;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--border-muted);
+    }
+
+    th {
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        background: var(--surface-muted);
+        border-bottom: 2px solid var(--border);
+        white-space: nowrap;
+    }
+
+    img,
+    svg {
         max-width: 100%;
-        box-sizing: border-box;
-    }
-    .u-pull-right {
-        float: right;
-    }
-    .u-pull-left {
-        float: left;
     }
 
-    /* Misc
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    hr {
-        margin-top: 3rem;
-        margin-bottom: 3.5rem;
-        border-width: 0;
-        border-top: 1px solid #e1e1e1;
+    details summary {
+        cursor: pointer;
     }
 
-    /* Clearing
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-
-    /* Self Clearing Goodness */
-    .container:after,
-    .row:after,
-    .u-cf {
-        content: "";
-        display: table;
-        clear: both;
+    input,
+    select,
+    textarea,
+    button {
+        font: inherit;
     }
 
-    /* Media Queries
-–––––––––––––––––––––––––––––––––––––––––––––––––– */
-    /*
-Note: The best way to structure the use of media queries is to create the queries
-near the relevant code. For example, if you wanted to change the styles for buttons
-on small devices, paste the mobile query code up in the buttons section and style it
-there.
-*/
-
-    /* Larger than mobile */
-    @media (min-width: 400px) {
+    .muted {
+        color: var(--text-muted);
     }
 
-    /* Larger than phablet (also point when grid becomes active) */
-    @media (min-width: 550px) {
-    }
-
-    /* Larger than tablet */
-    @media (min-width: 750px) {
-    }
-
-    /* Larger than desktop */
-    @media (min-width: 1000px) {
-    }
-
-    /* Larger than Desktop HD */
-    @media (min-width: 1200px) {
-    }
-</style>
-{% endmacro %} {% macro base() %} {{ normalize() }} {{ skeleton() }}
-<style>
     :root {
-        --color-valid: #16a34a;
-        --bg-color-valid: #dcfce7;
-        --color-verified: #16a34a;
-        --bg-color-verified: #dcfce7;
-        --color-unverified: #6b7280;
-        --color-deprecated: #9333ea;
-        --color-excluded: #6b7280;
-        --color-failed: #dc2626;
-        --color-skipped: #ca8a04;
-        --color-passed: #16a34a;
-        --color-unknown: #f97316;
-        --color-obsolete: #9333ea;
+        color-scheme: light dark;
+
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --surface-muted: #eef1f4;
+        --text: #1f2328;
+        --text-muted: #57606a;
+        --border: #d0d7de;
+        --border-muted: #e6eaef;
+        --accent: #0969da;
+        --accent-hover: #0550ae;
+        --radius: 8px;
+        --shadow: 0 1px 3px rgba(31, 35, 40, 0.08);
+
+        --c-green-fg: #1a7f37;
+        --c-green-bg: #dafbe1;
+        --c-red-fg: #cf222e;
+        --c-red-bg: #ffebe9;
+        --c-amber-fg: #9a6700;
+        --c-amber-bg: #fff8c5;
+        --c-orange-fg: #bc4c00;
+        --c-orange-bg: #fff1e5;
+        --c-blue-fg: #0969da;
+        --c-blue-bg: #ddf4ff;
+        --c-teal-fg: #0f766e;
+        --c-teal-bg: #ccfbf1;
+        --c-purple-fg: #8250df;
+        --c-purple-bg: #f3e8ff;
+        --c-pink-fg: #bf3989;
+        --c-pink-bg: #fdebf2;
+        --c-gray-fg: #57606a;
+        --c-gray-bg: #eef1f4;
     }
 
-    .state-valid {
-        text-align: center;
-        background: var(--bg-color-valid);
-        color: var(--color-valid);
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #0d1117;
+            --surface: #151b23;
+            --surface-muted: #212830;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --border: #3d444d;
+            --border-muted: #262c36;
+            --accent: #8ab4f8;
+            --accent-hover: #a8c8fb;
+            --shadow: none;
+
+            --c-green-fg: #3fb950;
+            --c-green-bg: rgba(63, 185, 80, 0.18);
+            --c-red-fg: #f85149;
+            --c-red-bg: rgba(248, 81, 73, 0.18);
+            --c-amber-fg: #d29922;
+            --c-amber-bg: rgba(210, 153, 34, 0.18);
+            --c-orange-fg: #db6d28;
+            --c-orange-bg: rgba(219, 109, 40, 0.18);
+            --c-blue-fg: #4493f8;
+            --c-blue-bg: rgba(68, 147, 248, 0.18);
+            --c-teal-fg: #39c5cf;
+            --c-teal-bg: rgba(57, 197, 207, 0.18);
+            --c-purple-fg: #ab7df6;
+            --c-purple-bg: rgba(171, 125, 246, 0.18);
+            --c-pink-fg: #ec4899;
+            --c-pink-bg: rgba(236, 72, 153, 0.18);
+            --c-gray-fg: #8b949e;
+            --c-gray-bg: rgba(139, 148, 158, 0.18);
+        }
     }
-    .state-verified {
-        text-align: center;
-        background: var(--bg-color-verified);
-        color: var(--color-verified);
+
+    /* ------------------------------------------------------------------ */
+    /* State colors (set badge color variables)                           */
+    /* ------------------------------------------------------------------ */
+    .state-verified,
+    .state-passed,
+    .state-valid,
+    .state-covered {
+        --badge-fg: var(--c-green-fg);
+        --badge-bg: var(--c-green-bg);
     }
-    .state-passed {
-        text-align: center;
-        background: #dcfce7;
-        color: var(--color-passed);
+
+    .state-failed,
+    .state-uncovered {
+        --badge-fg: var(--c-red-fg);
+        --badge-bg: var(--c-red-bg);
     }
-    .state-failed {
-        text-align: center;
-        text-align: center;
-        background: #fee2e2;
-        color: var(--color-failed);
+
+    .state-skipped,
+    .state-overridden-uncovered {
+        --badge-fg: var(--c-amber-fg);
+        --badge-bg: var(--c-amber-bg);
     }
-    .state-skipped {
-        text-align: center;
-        background: #fef9c3;
-        color: var(--color-skipped);
-    }
-    .state-unverified {
-        text-align: center;
-        background: #f3e8ff;
-        color: var(--color-unverified);
-    }
-    .state-deprecated {
-        text-align: center;
-        background: #f3f4f6;
-        color: var(--color-deprecated);
-    }
-    .state-excluded {
-        text-align: center;
-        background: #f3f4f6;
-        color: var(--color-excluded);
-    }
+
     .state-unknown {
-        text-align: center;
-        background: #ffedd5;
-        color: var(--color-unknown);
-    }
-    .state-obsolete {
-        text-align: center;
-        background: #f3f4f6;
-        color: var(--color-obsolete);
+        --badge-fg: var(--c-orange-fg);
+        --badge-bg: var(--c-orange-bg);
     }
 
+    .state-satisfied {
+        --badge-fg: var(--c-blue-fg);
+        --badge-bg: var(--c-blue-bg);
+    }
+
+    .state-partially_verified,
+    .state-overridden-covered {
+        --badge-fg: var(--c-teal-fg);
+        --badge-bg: var(--c-teal-bg);
+    }
+
+    .state-deprecated,
+    .state-overridden-excluded {
+        --badge-fg: var(--c-purple-fg);
+        --badge-bg: var(--c-purple-bg);
+    }
+
+    .state-draft {
+        --badge-fg: var(--c-pink-fg);
+        --badge-bg: var(--c-pink-bg);
+    }
+
+    .state-excluded,
+    .state-obsolete {
+        --badge-fg: var(--c-gray-fg);
+        --badge-bg: var(--c-gray-bg);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Badges                                                              */
+    /* ------------------------------------------------------------------ */
+    .badge,
     .state-badge {
         display: inline-block;
-        padding: 0.4rem;
-        border-radius: 3px;
-        font-size: 1rem;
-        font-weight: 500;
+        padding: 0.1rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--badge-fg, var(--text-muted));
+        background: var(--badge-bg, var(--surface-muted));
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .badge-optional,
+    .optional-badge,
+    .badge-traced {
+        --badge-fg: var(--c-blue-fg);
+        --badge-bg: var(--c-blue-bg);
+    }
+
+    .badge-direct {
+        --badge-fg: var(--c-gray-fg);
+        --badge-bg: var(--c-gray-bg);
+    }
+
+    .badge-yes {
+        --badge-fg: var(--c-green-fg);
+        --badge-bg: var(--c-green-bg);
+    }
+
+    .badge-manual {
+        --badge-fg: var(--c-purple-fg);
+        --badge-bg: var(--c-purple-bg);
+    }
+
+    .badge-warning {
+        --badge-fg: var(--c-amber-fg);
+        --badge-bg: var(--c-amber-bg);
+    }
+
+    .badge-inherited {
+        --badge-fg: var(--text-muted);
+        --badge-bg: transparent;
+        border: 1px solid var(--border);
         margin-left: 0.4rem;
     }
 
-    .optional-badge {
+    .badge-product {
+        --badge-fg: var(--c-orange-fg);
+        --badge-bg: var(--c-orange-bg);
+    }
+
+    .rationale-label {
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 0.85rem;
+        margin-right: 0.35rem;
+    }
+
+    .trace-badge-verifies {
+        --badge-fg: var(--c-green-fg);
+        --badge-bg: var(--c-green-bg);
+    }
+
+    .trace-badge-satisfies {
+        --badge-fg: var(--c-blue-fg);
+        --badge-bg: var(--c-blue-bg);
+    }
+
+    .trace-badge-clarifies {
+        --badge-fg: var(--c-orange-fg);
+        --badge-bg: var(--c-orange-bg);
+    }
+
+    .trace-badge-links {
+        --badge-fg: var(--c-gray-fg);
+        --badge-bg: var(--c-gray-bg);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Page structure                                                      */
+    /* ------------------------------------------------------------------ */
+    .page-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .page-header h1 {
+        margin: 0;
+    }
+
+    .page-header p {
+        margin: 0.3rem 0 0;
+    }
+
+    .section {
+        margin-bottom: 2.25rem;
+    }
+
+    .section > h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+        margin: 1.25rem 0 0.5rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+
+    .count {
         display: inline-block;
-        padding: 0.4rem;
-        border-radius: 3px;
-        font-size: 1rem;
-        font-weight: 500;
-        background: #e0e7ff;
-        color: #4338ca;
-        margin-left: 0.4rem;
+        min-width: 1.4rem;
+        padding: 0 0.4rem;
+        border-radius: 999px;
+        background: var(--surface-muted);
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Statistics                                                          */
+    /* ------------------------------------------------------------------ */
+    .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .stat {
+        background: var(--surface);
+        border: 1px solid var(--border-muted);
+        border-radius: 6px;
+        padding: 0.7rem 0.9rem;
+    }
+
+    .stat-label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .stat-value {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--badge-fg, var(--text));
+    }
+
+    .stat-sub {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .stat-bars {
+        margin: 0.5rem 0 1rem;
+    }
+
+    .stat-row {
+        display: grid;
+        grid-template-columns: minmax(8rem, 12rem) 1fr 3rem 3.2rem;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.15rem 0;
+        font-size: 0.9rem;
+    }
+
+    .stat-row-label {
+        color: var(--text-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .stat-row-bar {
+        background: var(--surface-muted);
+        border: 1px solid var(--border-muted);
+        border-radius: 999px;
+        height: 0.55rem;
+        overflow: hidden;
+    }
+
+    .stat-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--badge-fg, var(--accent));
+    }
+
+    .stat-row-value {
+        text-align: right;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stat-row-pct {
+        text-align: right;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Lists                                                               */
+    /* ------------------------------------------------------------------ */
+    .link-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .link-list > li {
+        padding: 0.3rem 0;
+        border-bottom: 1px solid var(--border-muted);
+    }
+
+    .link-list > li:last-child {
+        border-bottom: none;
+    }
+
+    .inline-list {
+        list-style: none;
+        margin: 0.25rem 0;
+        padding: 0;
+    }
+
+    .inline-list li {
+        margin: 0.15rem 0;
+        padding: 0;
+    }
+
+    .related-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .related-list > li {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--border-muted);
+    }
+
+    .related-list > li:last-child {
+        border-bottom: none;
+    }
+
+    .rationale {
+        margin: 0.25rem 0;
+    }
+
+    .note-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.75rem;
+        margin: 0 0 1rem;
+    }
+
+    .note {
+        background: var(--surface);
+        border: 1px solid var(--border-muted);
+        border-left: 3px solid var(--accent);
+        border-radius: 6px;
+        padding: 0.6rem 0.9rem;
+    }
+
+    .note-label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    .note-value {
+        display: block;
+        font-size: 1.2rem;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .note-sub {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .state-line {
+        margin: 0 0 0.25rem;
+    }
+
+    .group {
+        border: 1px solid var(--border-muted);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        margin: 0.75rem 0;
+    }
+
+    .group.nested {
+        background: var(--surface-muted);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Key-value grids                                                     */
+    /* ------------------------------------------------------------------ */
+    .kv-grid {
+        display: grid;
+        grid-template-columns: minmax(8rem, max-content) 1fr;
+        gap: 0.35rem 1.5rem;
+        margin: 0;
+    }
+
+    .kv-grid dt {
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .kv-grid dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Tables                                                              */
+    /* ------------------------------------------------------------------ */
+    .table-wrap {
+        overflow-x: auto;
+    }
+
+    table.data {
+        font-size: 0.95rem;
+    }
+
+    table.data td {
+        padding: 0.5rem 0.7rem;
+    }
+
+    table.data tbody tr:hover {
+        background: var(--surface-muted);
+    }
+
+    /* Fixed column widths for wide tables, e.g. the evidence matrix */
+    table.evidence {
+        table-layout: fixed;
+    }
+
+    table.evidence th.col-req {
+        width: 13%;
+    }
+
+    table.evidence th.col-title {
+        width: 24%;
+    }
+
+    table.evidence th.col-children {
+        width: 19%;
+    }
+
+    table.evidence th.col-parents {
+        width: 19%;
+    }
+
+    table.evidence th.col-covered {
+        width: 15%;
+    }
+
+    table.evidence th.col-reviewed {
+        width: 10%;
+    }
+
+    table.evidence td {
+        overflow-wrap: anywhere;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Code, traces & logs                                                 */
+    /* ------------------------------------------------------------------ */
+    code {
+        background: var(--surface-muted);
+        border: 1px solid var(--border-muted);
+        color: var(--text);
+        font-size: 0.85em;
+        white-space: normal;
+    }
+
+    .trace {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+    }
+
+    .trace code {
+        font-size: 0.85rem;
+    }
+
+    details.log {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin: 0.5rem 0;
+        overflow: hidden;
+    }
+
+    details.log summary {
+        padding: 0.45rem 0.75rem;
+        background: var(--surface-muted);
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    details.log pre {
+        margin: 0;
+        padding: 0.75rem;
+        overflow-x: auto;
+        font-size: 0.85rem;
+        line-height: 1.45;
+        background: var(--surface);
+    }
+
+    details.props {
+        margin-top: 0.75rem;
+    }
+
+    details.props summary {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    details.props .kv-grid {
+        margin-top: 0.5rem;
+    }
+
+    .dot {
+        display: inline-block;
+        width: 0.45rem;
+        height: 0.45rem;
+        margin-right: 0.45rem;
+        border-radius: 50%;
+        background: var(--badge-fg, #6e7d91);
+        vertical-align: middle;
     }
 </style>
 {% endmacro %}

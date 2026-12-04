@@ -3,18 +3,17 @@ use std::marker::PhantomData;
 use anyhow::Context;
 use ignore::{WalkBuilder, WalkState};
 use mantra_schema::{
-    FmtHash,
+    FmtHash, Schema,
     path::{PathExt, RelativePath, RelativePathBuf},
     product::ProductId,
 };
 use tokio::task::JoinSet;
 
-use crate::cmd::collect::{Collection, walker};
+use crate::cmd::collect::{products::collection::ProductCollection, walker};
 
-pub(super) struct SingleFileCollector<'db, T, C: SingleFileCollectable<'db, T>> {
-    collection: Collection<'db>,
-    cfgs: PhantomData<C>,
-    schema: PhantomData<T>,
+pub(super) struct SingleFileCollector<T, C> {
+    t: PhantomData<T>,
+    c: PhantomData<C>,
 }
 
 pub struct CollectableFile<'a> {
@@ -38,7 +37,7 @@ impl<'a> CollectableFile<'a> {
 }
 
 #[allow(clippy::type_complexity)]
-pub(super) trait SingleFileCollectable<'db, T> {
+pub(super) trait SingleFileCollectable<'db, 'c, T> {
     fn path(&self) -> &RelativePath;
     fn pattern(&self) -> Option<&str>;
     fn custom_ignore_filename(&self) -> &'static str;
@@ -47,43 +46,39 @@ pub(super) trait SingleFileCollectable<'db, T> {
         &self,
     ) -> Result<fn(&ProductId, &CollectableFile) -> Result<Option<T>, anyhow::Error>, anyhow::Error>;
     async fn update_db(
-        collection: &mut Collection<'db>,
-        filepath: &RelativePath,
-        schema: T,
+        collection: &mut ProductCollection<'db, 'c>,
+        schema: &T,
+        schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error>;
 }
 
-struct SentData<T> {
+struct SentData<T: Schema> {
     schema: T,
+    cfg_entry: i64,
     filepath: RelativePathBuf,
     file_hash: FmtHash,
     content: String,
 }
 
-impl<'db, T: Send + 'static, C: SingleFileCollectable<'db, T> + Send + 'static>
-    SingleFileCollector<'db, T, C>
+impl<'db, 'c, T: Schema + Send + 'static, C: SingleFileCollectable<'db, 'c, T> + Send + 'static>
+    SingleFileCollector<T, C>
 {
-    pub fn new(collection: Collection<'db>) -> Self {
-        Self {
-            collection,
-            cfgs: PhantomData,
-            schema: PhantomData,
-        }
-    }
-
-    pub(super) async fn collect(mut self, cfgs: Vec<C>) -> Result<Collection<'db>, anyhow::Error> {
+    pub(super) async fn collect(
+        collection: &mut ProductCollection<'db, 'c>,
+        cfgs: Vec<(i64, C)>,
+    ) -> Result<(), anyhow::Error> {
         if cfgs.is_empty() {
-            return Ok(self.collection);
+            return Ok(());
         }
 
-        let product_id = self.collection.product_id();
-        let abs_cfg_file_dir_path = self.collection.abs_cfg_file_parent_path();
+        let product_id = collection.product_id().clone();
+        let abs_cfg_file_dir_path = collection.abs_cfg_file_parent_path();
 
         let (schema_tx, mut schema_rx) = tokio::sync::mpsc::unbounded_channel();
         let root = abs_cfg_file_dir_path.clone();
         let schema_collection = tokio::spawn(async move {
             let mut task_set: JoinSet<Result<(), anyhow::Error>> = JoinSet::new();
-            for cfg in cfgs {
+            for (cfg_entry, cfg) in cfgs {
                 let schema_sender = schema_tx.clone();
                 let root_path = root.clone();
                 let start_path = cfg.path().to_logical_path(&root);
@@ -119,6 +114,7 @@ impl<'db, T: Send + 'static, C: SingleFileCollectable<'db, T> + Send + 'static>
                                         Ok(Some(schema)) => {
                                             let data = SentData {
                                                 schema,
+                                                cfg_entry,
                                                 filepath: rel_filepath,
                                                 file_hash,
                                                 content,
@@ -151,29 +147,29 @@ impl<'db, T: Send + 'static, C: SingleFileCollectable<'db, T> + Send + 'static>
         });
 
         while let Some(sent_data) = schema_rx.recv().await {
-            self.collection
-                .insert_file_hash(&sent_data.filepath, &sent_data.file_hash)
-                .await
-                .with_context(|| {
-                    format!(
-                        "Failed inserting the content hash for file '{}'",
-                        sent_data.filepath
-                    )
-                })?;
-            self.collection
-                .insert_file_content(
+            collection
+                .insert_collected_file(
                     &sent_data.filepath,
-                    &sent_data.file_hash,
-                    &sent_data.content,
+                    Some(&sent_data.file_hash),
+                    Some(&sent_data.content),
                 )
                 .await
                 .with_context(|| {
                     format!(
-                        "Failed inserting the content for file '{}'",
+                        "Failed inserting the collected file '{}'",
                         sent_data.filepath
                     )
                 })?;
-            C::update_db(&mut self.collection, &sent_data.filepath, sent_data.schema)
+
+            let schema_hash = collection
+                .insert_schema_single_sources(
+                    &sent_data.schema,
+                    &sent_data.filepath,
+                    sent_data.cfg_entry,
+                )
+                .await?;
+
+            C::update_db(collection, &sent_data.schema, &schema_hash)
                 .await
                 .with_context(|| {
                     format!(
@@ -187,6 +183,6 @@ impl<'db, T: Send + 'static, C: SingleFileCollectable<'db, T> + Send + 'static>
             .await
             .context("Failed collecting schema data")?;
 
-        Ok(self.collection)
+        Ok(())
     }
 }

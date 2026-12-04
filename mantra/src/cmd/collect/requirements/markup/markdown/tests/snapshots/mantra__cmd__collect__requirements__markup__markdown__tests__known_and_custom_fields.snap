@@ -2,21 +2,24 @@
 source: mantra/src/cmd/collect/requirements/markup/markdown/tests/mod.rs
 ---
 RequirementSchema(
-  schema_version: "0.9.0",
+  schema_version: "0.10.0",
   product_id: Some("product-id"),
   requirements: [
     Requirement(
       id: "req-1",
       parents: None,
+      children: None,
       title: "Title",
+      kind: None,
       description: None,
       origin: {
         "line": 1,
       },
-      manual_verification: true,
-      deprecated: false,
-      exclude: false,
-      optional: false,
+      manual_verification: Some(true),
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: None,
       replaces: None,
       properties: Some({
         "mantra_unknown": "Some custom property value",
@@ -25,20 +28,25 @@ RequirementSchema(
     Requirement(
       id: "req-2",
       parents: Some([
-        RequirementPk(
+        RequirementRelation(
           id: "req-1",
           product_id: None,
+          optional: None,
+          aspect: None,
         ),
       ]),
+      children: None,
       title: "Title",
+      kind: None,
       description: None,
       origin: {
         "line": 6,
       },
-      manual_verification: false,
-      deprecated: false,
-      exclude: false,
-      optional: true,
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: Some(true),
+      draft: None,
       replaces: None,
       properties: Some({
         "Custom-List": [
@@ -53,28 +61,100 @@ RequirementSchema(
     Requirement(
       id: "req-3",
       parents: Some([
-        RequirementPk(
+        RequirementRelation(
           id: "req-1",
           product_id: None,
+          optional: None,
+          aspect: None,
         ),
       ]),
+      children: None,
       title: "Title",
+      kind: None,
       description: None,
       origin: {
         "line": 18,
       },
-      manual_verification: false,
-      deprecated: false,
-      exclude: false,
-      optional: false,
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: None,
       replaces: None,
       properties: Some({
         "some_flag": false,
       }),
+    ),
+    Requirement(
+      id: "req-4",
+      parents: Some([
+        RequirementRelation(
+          id: "req-1",
+          product_id: Some("prod-1"),
+          optional: Some(true),
+          aspect: None,
+        ),
+      ]),
+      children: Some([
+        RequirementRelation(
+          id: "req-3",
+          product_id: None,
+          optional: None,
+          aspect: None,
+        ),
+      ]),
+      title: "Title",
+      kind: None,
+      description: None,
+      origin: {
+        "line": 23,
+      },
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: None,
+      replaces: None,
+      properties: None,
+    ),
+    Requirement(
+      id: "req-5",
+      parents: Some([
+        RequirementRelation(
+          id: "req-1",
+          product_id: None,
+          optional: None,
+          aspect: Some("aspect-A"),
+        ),
+        RequirementRelation(
+          id: "req-2",
+          product_id: None,
+          optional: Some(true),
+          aspect: Some("aspect-10"),
+        ),
+      ]),
+      children: None,
+      title: "Title",
+      kind: None,
+      description: None,
+      origin: {
+        "line": 28,
+      },
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: None,
+      replaces: None,
+      properties: None,
     ),
   ],
   properties: None,
   origin: Some({
     "file": "known_and_custom_fields.md",
   }),
+  media_type: Some([
+    "text/markdown",
+    "text/x-markdown",
+  ]),
 )

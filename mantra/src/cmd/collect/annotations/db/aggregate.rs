@@ -4,6 +4,28 @@ use crate::cmd::collect::Collection;
 
 impl<'db> Collection<'db> {
     pub(crate) async fn aggregate_annotations_data(&mut self) -> Result<(), anyhow::Error> {
+        let collection_id = self.collection_id();
+
+        let latest_annotation_collection_id = sqlx::query!(
+            r#"
+            select max(latest_collection) as "latest_collection:i64"
+            from ProductAnnotationSources
+            "#
+        )
+        .fetch_optional(self.connection_mut())
+        .await
+        .context("Querying latest collection updating annotations")?
+        .and_then(|r| r.latest_collection);
+
+        // if there is no annotation data, we still must ensure that aggragation tables get cleared
+        if latest_annotation_collection_id.is_some()
+            && latest_annotation_collection_id != Some(collection_id)
+        {
+            log::info!("No annotation data collected, skipping annotation aggregation");
+
+            return Ok(());
+        }
+
         self.update_trace_spans()
             .await
             .context("Failed to update trace spans")?;
@@ -17,7 +39,16 @@ impl<'db> Collection<'db> {
     async fn update_trace_spans(&mut self) -> Result<(), anyhow::Error> {
         sqlx::query!(
             "
-            insert or replace into TraceSpans (
+            delete from TraceSpans
+            "
+        )
+        .execute(self.connection_mut())
+        .await
+        .context("Clearing TraceSpans")?;
+
+        sqlx::query!(
+            "
+            insert into TraceSpans (
                 file_hash,
                 traced_line,
                 start_line,
@@ -49,6 +80,9 @@ impl<'db> Collection<'db> {
                 from CodeBlockTraces
             )
             group by file_hash, traced_line
+            -- use the latest end-line value
+            on conflict (file_hash, traced_line, start_line) do update
+                set end_line = excluded.end_line
             "
         )
         .execute(self.connection_mut())
@@ -58,6 +92,15 @@ impl<'db> Collection<'db> {
     }
 
     async fn update_coverage_exclude_lines(&mut self) -> Result<(), anyhow::Error> {
+        sqlx::query!(
+            "
+            delete from ExcludedCoverageLines
+            "
+        )
+        .execute(self.connection_mut())
+        .await
+        .context("Clearing ExcludedCoverageLines")?;
+
         sqlx::query!(
             "
             with recursive block_line as (

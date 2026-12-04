@@ -1,31 +1,50 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "TestRunSchema",
-  "description": "Defines the schema to exchange test and coverage related information. [req(\"exchange.testcov.schema\")]",
+  "description": "Defines the schema to exchange test and coverage related information.\n[req(\"exchange.testcov.schema\")]",
   "type": "object",
-  "required": [
-    "test_runs"
-  ],
   "properties": {
-    "origin": {
-      "description": "Optional base origin of the test runs in this entry. e.g. specific branch or commit from a git repository"
+    "media_type": {
+      "description": "Optional MIME/Media type of the general text added with this schema.\ne.g description and revision summary",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MediaType"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
-    "product_id": {
-      "description": "Optional product ID to specify the product the test runs are part of. If this field is not set, the ID of the product whose configuration included this schema is used.",
+    "origin": {
+      "description": "Optional base origin of the test runs in this entry.\ne.g. specific branch or commit from a git repository"
+    },
+    "parent": {
+      "description": "Optional name of the parent test run that test runs in this schema should be grouped under.\nAllows to split larger test results into multiple files, while preserving test run grouping.",
       "type": [
         "string",
         "null"
       ]
     },
+    "product_id": {
+      "description": "Optional product ID to specify the product the test runs are part of.\nIf this field is not set, the ID of the product whose configuration included this schema is used.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProductId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     },
     "test_case_properties": {
-      "description": "Optional properties related to all test cases in this entry.\n\n**Note:** If a test case sets a property key directly, the value set at the test case will be taken.",
+      "description": "Optional properties related to all test cases in this entry.\n\n**Note:** If a test case sets a property key directly,\nthe value set at the test case will be taken.",
       "type": [
         "object",
         "null"
@@ -33,7 +52,7 @@
       "additionalProperties": true
     },
     "test_run_properties": {
-      "description": "Optional properties related to all test runs in this entry.\n\n**Note:** If a test run sets a property key directly, the value set at the test run will be taken.",
+      "description": "Optional properties related to all test runs in this entry.\n\n**Note:** If a test run sets a property key directly,\nthe value set at the test run will be taken.",
       "type": [
         "object",
         "null"
@@ -44,21 +63,21 @@
       "description": "List of test runs containing test and coverage information.",
       "type": "array",
       "items": {
-        "$ref": "#/definitions/TestRun"
+        "$ref": "#/$defs/TestRun"
       }
     }
   },
   "additionalProperties": false,
-  "definitions": {
+  "required": [
+    "test_runs"
+  ],
+  "$defs": {
     "CoveredFile": {
-      "description": "Represents coverage information per file. [req(\"testcov.cov\")]",
+      "description": "Represents coverage information per file.\n[req(\"testcov.cov\")]",
       "type": "object",
-      "required": [
-        "filepath"
-      ],
       "properties": {
         "file_hash": {
-          "description": "Optional hash of the file content to detect changes. Coverage formats may not provide the file hash, therefore it must be optional.",
+          "description": "Optional hash of the file content to detect changes.\nCoverage formats may not provide the file hash, therefore it must be optional.",
           "type": [
             "string",
             "null"
@@ -69,46 +88,45 @@
           "type": "string"
         },
         "lines": {
-          "description": "Coverage information for a line in the file. [req(\"testcov.cov.lines\")]",
-          "default": [],
+          "description": "Coverage information for a line in the file.\n[req(\"testcov.cov.lines\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/CoveredLine"
+            "$ref": "#/$defs/CoveredLine"
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "filepath"
+      ]
     },
     "CoveredLine": {
-      "description": "Coverage information of a line in a file. [req(\"testcov.cov.lines\")]",
+      "description": "Coverage information of a line in a file.\n[req(\"testcov.cov.lines\")]",
       "type": "object",
-      "required": [
-        "nr"
-      ],
       "properties": {
         "hits": {
-          "description": "The number of times this line has been reached during execution of a test run or test case. If None, the line is marked to be ignored from line coverage analysis.\n\n**Note:** The line might be covered by other test runs or test cases. To permanently exclude lines, see the AnnotationSchema.",
+          "description": "The number of times this line has been reached during execution of a test run or test case.\nIf None, the line is marked to be ignored from line coverage analysis.\n\n**Note:** The line might be covered by other test runs or test cases.\nTo permanently exclude lines, see the AnnotationSchema.",
           "type": [
             "integer",
             "null"
           ],
           "format": "int64"
         },
-        "nr": {
+        "number": {
           "description": "The line number.",
           "type": "integer",
           "format": "int64"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "number"
+      ]
     },
     "LogOutput": {
       "description": "Log output of tests.",
       "type": "object",
-      "required": [
-        "content",
-        "source"
-      ],
       "properties": {
         "content": {
           "description": "The log content that was output.",
@@ -116,14 +134,14 @@
         },
         "source": {
           "description": "The source the log was output to.",
-          "allOf": [
-            {
-              "$ref": "#/definitions/LogSource"
-            }
-          ]
+          "$ref": "#/$defs/LogSource"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "content"
+      ]
     },
     "LogSource": {
       "description": "Source of the log output of tests.",
@@ -133,13 +151,25 @@
         "Stderr"
       ]
     },
+    "MediaType": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
+    },
     "Revision": {
       "type": "object",
-      "required": [
-        "authors",
-        "comment",
-        "nr"
-      ],
       "properties": {
         "authors": {
           "type": "array",
@@ -147,30 +177,31 @@
             "type": "string"
           }
         },
-        "comment": {
-          "type": "string"
-        },
-        "nr": {
+        "number": {
           "type": "integer",
           "format": "int64"
+        },
+        "summary": {
+          "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "authors",
+        "summary"
+      ]
     },
     "TestCase": {
-      "description": "Represents a test case in *mantra*. [req(\"testcov.test_case\")]",
+      "description": "Represents a test case in *mantra*.\n[req(\"testcov.test_case\")]",
       "type": "object",
-      "required": [
-        "name",
-        "state"
-      ],
       "properties": {
         "covered_files": {
-          "description": "Optional list of coverage data per file that was collected during the execution of the test case. [req(\"testcov.cov\")]",
-          "default": [],
+          "description": "Optional list of coverage data per file that was collected during the execution of the test case.\n[req(\"testcov.cov\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/CoveredFile"
+            "$ref": "#/$defs/CoveredFile"
           }
         },
         "description": {
@@ -182,18 +213,18 @@
         },
         "duration_sec": {
           "description": "Optional duration about how long the test case took.",
-          "default": null,
           "type": [
             "number",
             "null"
           ],
-          "format": "double"
+          "format": "double",
+          "default": null
         },
         "location": {
-          "description": "Optional location of the test case. [req(\"testcov.test_case.origin\")]",
+          "description": "Optional location of the test case.\n[req(\"testcov.test_case.origin\")]",
           "anyOf": [
             {
-              "$ref": "#/definitions/TestCaseLocation"
+              "$ref": "#/$defs/TestCaseLocation"
             },
             {
               "type": "null"
@@ -207,15 +238,15 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/LogOutput"
+            "$ref": "#/$defs/LogOutput"
           }
         },
         "name": {
-          "description": "The name of the test case. [req(\"testcov.test_case.id\")]",
+          "description": "The name of the test case.\n[req(\"testcov.test_case.id\")]",
           "type": "string"
         },
         "properties": {
-          "description": "Optional field to store custom properties per test case. [req(\"testcov.test_case.metadata\")]",
+          "description": "Optional field to store custom properties per test case.\n[req(\"testcov.test_case.metadata\")]",
           "type": [
             "object",
             "null"
@@ -223,15 +254,11 @@
           "additionalProperties": true
         },
         "state": {
-          "description": "State of the test case. [req(\"testcov.test_case.state\")]",
-          "allOf": [
-            {
-              "$ref": "#/definitions/TestCaseState"
-            }
-          ]
+          "description": "State of the test case.\n[req(\"testcov.test_case.state\")]",
+          "$ref": "#/$defs/TestCaseState"
         },
         "state_properties": {
-          "description": "Optional reason for the test case state. [req(\"testcov.test_case.state.reason\")]",
+          "description": "Optional reason for the test case state.\n[req(\"testcov.test_case.state.reason\")]",
           "type": [
             "object",
             "null"
@@ -239,32 +266,31 @@
           "additionalProperties": true
         },
         "utc_date": {
-          "description": "Optional UTC date the test case execution started.\n\n**Note:** The date must be given in ISO8601 format.",
-          "default": null,
-          "type": "string"
+          "description": "Optional UTC date the test case execution started.\n\n**Note:** The date must be given adhering to the Temporal ISO 8601 grammar.\nSee: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar\n\nIf no time zone is set, the system one is used as fallback.",
+          "type": "string",
+          "default": null
         },
         "verified_reqs": {
           "description": "Optional requirements that were explicitely verified by the test case.",
-          "default": [],
           "type": "array",
+          "default": [],
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/ReqId"
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "state"
+      ]
     },
     "TestCaseLocation": {
-      "description": "The location of a test case. [req(\"testcov.test_case.origin\")]",
+      "description": "The location of a test case.\n[req(\"testcov.test_case.origin\")]",
       "type": "object",
-      "required": [
-        "file_hash",
-        "filepath",
-        "line"
-      ],
       "properties": {
         "file_hash": {
-          "description": "The hash of the file content at the time the test case was executed. [req(\"changes.track.test_runs\")]",
+          "description": "The hash of the file content at the time the test case was executed.\n[req(\"changes.track.test_runs\")]",
           "type": "string"
         },
         "filepath": {
@@ -277,57 +303,48 @@
           "format": "int64"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "filepath",
+        "file_hash",
+        "line"
+      ]
     },
     "TestCaseState": {
-      "description": "Possible states a test case may be in. [req(\"testcov.test_case.state\")]",
+      "description": "Possible states a test case may be in.\n[req(\"testcov.test_case.state\")]",
       "oneOf": [
         {
           "description": "Test case failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test case passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test case was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test case is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test case is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         }
       ]
     },
     "TestRun": {
-      "description": "Represents a test run in *mantra*. [req(\"testcov.test_run\")]",
+      "description": "Represents a test run in *mantra*.\n[req(\"testcov.test_run\")]",
       "type": "object",
-      "required": [
-        "name",
-        "nr_of_test_cases",
-        "test_cases",
-        "utc_date"
-      ],
       "properties": {
         "covered_files": {
-          "description": "Optional list of coverage information per file that was collected during the test run. [req(\"testcov.cov\")]",
-          "default": [],
+          "description": "Optional list of coverage information per file that was collected during the test run.\n[req(\"testcov.cov\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/CoveredFile"
+            "$ref": "#/$defs/CoveredFile"
           }
         },
         "description": {
@@ -339,12 +356,12 @@
         },
         "duration_sec": {
           "description": "Optional duration about how long the test run took.",
-          "default": null,
           "type": [
             "number",
             "null"
           ],
-          "format": "double"
+          "format": "double",
+          "default": null
         },
         "logs": {
           "description": "Optional logs that were output during the execution of the test run.",
@@ -353,24 +370,18 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/LogOutput"
+            "$ref": "#/$defs/LogOutput"
           }
         },
         "name": {
-          "description": "The name of the test run. [req(\"testcov.test_run.id\")]",
+          "description": "The name of the test run.\n[req(\"testcov.test_run.id\")]",
           "type": "string"
         },
-        "nr_of_test_cases": {
-          "description": "Nr of test cases that are part of the test run.\n\n**Note:** Must match with the number of entries in the `test_cases` field, plus the number of entries in the `test_cases` fields of all child test runs. In case this differs, it indicates that not all test cases have finished execution.",
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0.0
-        },
         "origin": {
-          "description": "Optional origin of the test run. [req(\"testcov.test_run.origin\")]"
+          "description": "Optional origin of the test run.\n[req(\"testcov.test_run.origin\")]"
         },
         "properties": {
-          "description": "Optional field to store custom information per test run. [req(\"testcov.test_run.metadata\")]",
+          "description": "Optional field to store custom information per test run.\n[req(\"testcov.test_run.metadata\")]",
           "type": [
             "object",
             "null"
@@ -384,30 +395,35 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/Revision"
+            "$ref": "#/$defs/Revision"
           }
         },
         "test_cases": {
-          "description": "List of test cases that are part of the test run. [req(\"testcov.test_case\")]",
+          "description": "List of test cases that are part of the test run.\n[req(\"testcov.test_case\")]",
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TestCase"
+            "$ref": "#/$defs/TestCase"
           }
         },
         "test_runs": {
-          "description": "Optionally nested test runs. [req(\"testcov.test_run.nested\")]",
-          "default": [],
+          "description": "Optionally nested test runs.\n[req(\"testcov.test_run.nested\")]",
           "type": "array",
+          "default": [],
           "items": {
-            "$ref": "#/definitions/TestRun"
+            "$ref": "#/$defs/TestRun"
           }
         },
         "utc_date": {
-          "description": "The UTC date the test run execution started.\n\n**Note:** The date must be given in ISO8601 format. [req(\"testcov.test_run.date\")]",
+          "description": "The UTC date the test run execution started.\n\n**Note:** The date must be given adhering to the Temporal ISO 8601 grammar.\nSee: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar\n\nIf no time zone is set, the system one is used as fallback.\n\n[req(\"testcov.test_run.date\")]",
           "type": "string"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "utc_date",
+        "test_cases"
+      ]
     }
   }
 }

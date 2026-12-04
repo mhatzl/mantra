@@ -1,132 +1,201 @@
-{% import 'requirement-origin.html' as origin_macros %}
+{% import 'origin.html' as origin_macros %}
 
-{% extends "base-layout.html" %} {% block content %}
-<h1>{{ schema.id }}: {{ schema.title }}</h1>
+{% extends "base-layout.html" %}
 
-<h2>Metadata</h2>
-<ul>
-    <li>
-        <strong>State:</strong>
-        <span class="state-badge state-{{ schema.state }}">{{ schema.state }}</span>
-    </li>
-    <li>
-        <strong>Manual Verification:</strong> {{ schema.manual_verification }}
-    </li>
-    <li><strong>Optional:</strong> {{ schema.optional }}</li>
-    <li><strong>Deprecated:</strong> {{ schema.deprecated }}</li>
-    <li><strong>Excluded:</strong> {{ schema.excluded }}</li>
-    {{ origin_macros.origin_listitem(schema.product, schema.base_origin, schema.origin) }}
-</ul>
+{% from "base-style.html" import state_badge, attr_state, formattable, rationale, properties_details, req_link, review_link, test_ref_link, trace_item, traces_summary %}
+
+{% block title %}{{ schema.id }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <h1>{{ schema.id }}</h1>
+    <p class="muted">
+        {{
+            schema.title.content
+                if schema.title.content is defined
+                else schema.title
+        }}
+    </p>
+</header>
+
+<section class="section">
+    <h2>Metadata</h2>
+    <dl class="kv-grid">
+        <dt>State</dt>
+        <dd>{{ state_badge(schema.state) }}</dd>
+        {% if schema.kind %}
+        <dt>Kind</dt>
+        <dd>{{ schema.kind }}</dd>
+        {% endif %}
+        <dt>Manual verification</dt>
+        <dd>{{ attr_state(schema.manual_verification) }}</dd>
+        <dt>Optional</dt>
+        <dd>{{ attr_state(schema.optional) }}</dd>
+        <dt>Deprecated</dt>
+        <dd>{{ attr_state(schema.deprecated) }}</dd>
+        <dt>Excluded</dt>
+        <dd>{{ attr_state(schema.excluded) }}</dd>
+        <dt>Draft</dt>
+        <dd>{{ attr_state(schema.draft) }}</dd>
+        {{
+            origin_macros.origin_listitem(
+                schema.product, schema.schema_origin, schema.origin, schema.config_origins
+            )
+        }}
+    </dl>
+    {{ properties_details(schema.properties) }}
+</section>
 
 {% if schema.replaced_by %}
-<h2>Replaced By</h2>
-<ul>
-    {% for req in schema.replaced_by %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html">{{ req.id }}</a><span
-            class="state-badge state-{{ req.state }}">{{ req.state }}</span>{% if req.optional %}<span
-            class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+<section class="section">
+    <h2>
+        Replaced By <span class="count">{{ schema.replaced_by | length }}</span>
+    </h2>
+    <ul class="link-list">
+        {% for req in schema.replaced_by %}
+        <li>{{ req_link(req, path_to_root, schema.product.id) }}</li>
+        {% endfor %}
+    </ul>
+</section>
 {% endif %}
 
-<h2>Description</h2>
-{% if schema.description %} {{ schema.description }} {% else %}
-<p>No description available.</p>
+<section class="section">
+    <h2>Description</h2>
+    {{ formattable(schema.description, "No description available.") }}
+</section>
+
+{% if schema.parents %}
+<section class="section">
+    <h2>Parents <span class="count">{{ schema.parents | length }}</span></h2>
+    <ul class="link-list">
+        {% for req in schema.parents %}
+        <li>{{ req_link(req, path_to_root, schema.product.id) }}</li>
+        {% endfor %}
+    </ul>
+</section>
 {% endif %}
 
-<h2>Children</h2>
-<ul>
-    {% for child in schema.children %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(child) }}.html">{{ child.id }}</a><span
-            class="state-badge state-{{ child.state }}">{{ child.state }}</span>{% if child.optional %}<span
-            class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
-<h2>Parents</h2>
-<ul>
-    {% for parent in schema.parents %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(parent) }}.html">{{ parent.id }}</a><span
-            class="state-badge state-{{ parent.state }}">{{ parent.state }}</span>{% if parent.optional %}<span
-            class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+{% if schema.children %}
+<section class="section">
+    <h2>Children <span class="count">{{ schema.children | length }}</span></h2>
+    <ul class="link-list">
+        {% for req in schema.children %}
+        <li>{{ req_link(req, path_to_root, schema.product.id) }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 
-<h2>Covered By</h2>
-<ul>
-    {% for test_run in schema.covered_by.test_runs %}
-    <li>
-        <strong>Test Run:</strong>
-        <a href="{{ path_to_root }}/{{ test_run_url_path(test_run) }}.html">{{ test_run.name }}</a><span
-            class="state-badge state-{{ test_run.state }}">{{ test_run.state }}</span>
-    </li>
-    {% endfor %} {% for test_case in schema.covered_by.test_cases %}
-    <li>
-        <strong>Test Case:</strong>
-        <a href="{{ path_to_root }}/{{ test_case_url_path(test_case) }}.html">{{ test_case.test_case_name }}</a><span
-            class="state-badge state-{{ test_case.state }}">{{ test_case.state }}</span>
-    </li>
-    {% endfor %}
-</ul>
+{% if schema.replaces %}
+<section class="section">
+    <h2>Replaces <span class="count">{{ schema.replaces | length }}</span></h2>
+    <ul class="link-list">
+        {% for req in schema.replaces %}
+        <li>{{ req_link(req, path_to_root, schema.product.id) }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 
-<h2>Reviewed In</h2>
-<ul>
-    {% for review in schema.reviewed_in %}
-    <li>
-        <a href="{{ path_to_root }}/{{ review_url_path(review) }}.html">{{ review.name }}</a><span
-            class="state-badge state-{{ review.state }}">{{ review.state }}</span>
-    </li>
-    {% endfor %}
-</ul>
+<section class="section">
+    <h2>
+        Covered By
+        <span class="count"
+            >{{ schema.covered_by | length if schema.covered_by else 0 }}</span
+        >
+    </h2>
+    {% if schema.covered_by %}
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>Test</th>
+                    <th>Indicators</th>
+                    <th>Covered traces</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cov in schema.covered_by %}
+                <tr>
+                    <td>{{ test_ref_link(cov.test, path_to_root) }}</td>
+                    <td>
+                        {% if cov.directly_verified or cov.missing_satisfy_trace %}
+                        {% if cov.directly_verified %}
+                        <span
+                            class="badge badge-direct"
+                            title="The requirement is directly linked to this test, instead of indirectly via traces and code coverage."
+                            >directly verified</span
+                        >
+                        {% endif %}
+                        {% if cov.missing_satisfy_trace %}
+                        <span
+                            class="badge badge-warning"
+                            title="This test covered a 'verify' trace of the requirement, but no 'satisfy' trace, even though at least one exists. The test therefore does not fulfill the conditions to verify the requirement. A failed state still applies though."
+                            >missing satisfy trace</span
+                        >
+                        {% endif %}
+                        {% else %}
+                        <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if cov.covered_traces %}
+                        <ul class="inline-list">
+                            {% for trace in cov.covered_traces %}
+                            <li>{{ trace_item(trace) }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="muted">Not covered by any test.</p>
+    {% endif %}
+</section>
 
-<h2>Replaces</h2>
-<ul>
-    {% for req in schema.replaces %}
-    <li>
-        <a href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html">{{ req.id }}</a><span
-            class="state-badge state-{{ req.state }}">{{ req.state }}</span>{% if req.optional %}<span
-            class="optional-badge">optional</span>{%
-        endif %}
-    </li>
-    {% endfor %}
-</ul>
+<section class="section">
+    <h2>
+        Reviewed In
+        <span class="count"
+            >{{ schema.reviewed_in | length if schema.reviewed_in else 0 }}</span
+        >
+    </h2>
+    {% if schema.reviewed_in %}
+    <ul class="related-list">
+        {% for rr in schema.reviewed_in %}
+        <li>
+            {{ review_link(rr.review, path_to_root) }}
+            <div class="rationale">{{ rationale(rr.rationale) }}</div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Not reviewed.</p>
+    {% endif %}
+</section>
 
-<h2>Traces</h2>
-{% if schema.traces %}
-<h3>Summary</h3>
-<ul>
-    <li><strong>Total:</strong> {{ schema.traces.summary.total }}</li>
-    <li>
-        <strong>Verifying:</strong> {{ schema.traces.summary.verifies.cnt }} ({{
-        schema.traces.summary.verifies.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Satisfying:</strong> {{ schema.traces.summary.satisfies.cnt }}
-        ({{ schema.traces.summary.satisfies.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Clarifying:</strong> {{ schema.traces.summary.clarifies.cnt }}
-        ({{ schema.traces.summary.clarifies.percentage | round(2) }}%)
-    </li>
-    <li>
-        <strong>Plain Links:</strong> {{ schema.traces.summary.links.cnt }} ({{
-        schema.traces.summary.links.percentage | round(2) }}%)
-    </li>
-</ul>
-<h3>Locations</h3>
-<ul>
-    {% for trace in schema.traces.all %}
-    <li>
-        {{ trace.filepath }}#{{ trace.line }} (<span>{{ trace.kind }}</span>)
-    </li>
-    {% endfor %}
-</ul>
-{% else %} No traces found. {% endif %} {% endblock %}
+<section class="section">
+    <h2>
+        Traces
+        <span class="count"
+            >{{ schema.traces.all | length if schema.traces else 0 }}</span
+        >
+    </h2>
+    {% if schema.traces %}
+    {{ traces_summary(schema.traces.summary) }}
+    <ul class="inline-list">
+        {% for trace in schema.traces.all %}
+        <li>{{ trace_item(trace) }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No traces found.</p>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,10 +1,13 @@
+use jiff::{SignedDuration, ZonedDateTime};
 use relative_path::RelativePathBuf;
 
 use crate::{
-    Origin, Properties, Revision, TEST_RUNS_FOLDER_NAME,
+    Origin, Properties, TEST_RUNS_FOLDER_NAME,
     encoding::TargetEncoding,
     product::ProductId,
     report::{
+        ResolvedRevision,
+        formattable_content::FormattableContent,
         product::ProductMetadata,
         review::ReviewReference,
         test_case::TestCaseReference,
@@ -20,9 +23,6 @@ use crate::{
 pub struct TestRunReference {
     pub product_id: ProductId,
     pub name: String,
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub utc_date: time::OffsetDateTime,
     pub state: TestState,
 }
 
@@ -42,11 +42,7 @@ impl TestRunReference {
         };
 
         let limit_name = crate::encoding::limit_str_len(&self.name);
-        let encoded_ref = format!(
-            "{}_{}",
-            super::encode_utc_date(&self.utc_date),
-            crate::encoding::encode(&limit_name, target)
-        );
+        let encoded_ref = crate::encoding::encode(&limit_name, target);
 
         product_path.join(TEST_RUNS_FOLDER_NAME).join(encoded_ref)
     }
@@ -67,34 +63,34 @@ pub struct TestRunReportSchema {
     pub name: String,
     /// The UTC date the test run execution started.
     ///
-    /// **Note:** The date must be given in ISO8601 format.
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
+    ///
     /// [req("testcov.test_run.date")]
-    #[serde(with = "time::serde::iso8601")]
     #[schemars(with = "String")]
-    pub utc_date: time::OffsetDateTime,
+    pub utc_date: ZonedDateTime,
     pub state: TestState,
     /// Optional description of the test run.
-    pub description: Option<String>,
+    pub description: Option<FormattableContent>,
     /// Optional revisions for the test run.
-    pub revisions: Option<Vec<Revision>>,
+    pub revisions: Option<Vec<ResolvedRevision>>,
     /// Optional origin of the test run.
     /// [req("testcov.test_run.origin")]
     pub origin: Option<Origin>,
-    pub base_origin: Option<Origin>,
-    /// Nr of test cases that are part of the test run.
-    ///
-    /// **Note:** Must match with the number of entries in the `test_cases` field,
-    /// plus the number of entries in the `test_cases` fields of all child test runs.
-    /// In case this differs, it indicates that not all test cases have finished execution.
-    pub nr_of_test_cases: i64,
+    pub schema_origin: Option<Origin>,
+    /// Origins of the collect configs that collected the schema of this test run.
+    pub config_origins: Option<Vec<Origin>>,
     /// Optional field to store custom information per test run.
     /// [req("testcov.test_run.metadata")]
     pub properties: Option<Properties>,
+    pub schema_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of this test run.
+    pub config_properties: Option<Vec<Properties>>,
     /// Optional duration about how long the test run took.
     /// Will be displayed in seconds with nanosecond precision in decimal form.
-    #[schemars(with = "String")]
+    #[schemars(with = "Option<f64>")]
     #[serde(with = "crate::test_runs::duration_as_saturating_seconds_f64", default)]
-    pub duration_sec: Option<time::Duration>,
+    pub duration_sec: Option<SignedDuration>,
     /// Optional logs that were output during the execution of the test run.
     ///
     // TODO: add req

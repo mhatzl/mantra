@@ -127,7 +127,7 @@ impl std::fmt::Display for ReportFormat {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ReportFormat::Html => write!(f, "html"),
-            ReportFormat::Json => write!(f, "json5"),
+            ReportFormat::Json => write!(f, "json"),
             ReportFormat::Markdown => write!(f, "md"),
         }
     }

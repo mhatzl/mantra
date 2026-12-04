@@ -2,9 +2,9 @@
 -- Table contains products that were collected via `mantra collect`.
 -- [req("lifecycle.product.id", "report.product_data")]
 create table Products (
-    last_collect_nr bigint not null references Collections (nr) on delete restrict,
+    latest_collection integer not null references Collections (id) on delete cascade,
     -- Product ID
-    id text not null primary key,
+    id text not null,
     -- Name of a product.
     name text not null,
     -- Optional baseline of a product.
@@ -19,134 +19,46 @@ create table Products (
     -- Optional license of the product.
     license text,
     -- Optional description of the product.
-    description_hash text references GeneralTexts (hash) on delete restrict
+    description_hash text references GeneralTexts (hash) on delete restrict,
+    -- hash of the product metadata
+    data_hash text not null,
+    primary key (id)
 );
 
-create table ProductsHistory (
-    nr integer primary key,
-    product_id text not null,
-    collect_nr text not null references Collections (nr) on delete restrict,
-    operation text not null check (operation in ('insert', 'update', 'delete')),
-    name text,
-    base text,
-    version text,
-    homepage text,
-    repository text,
-    license text,
-    description_hash text references GeneralJson (hash) on delete restrict
+create table ProductMetadataMediaTypes (
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Collected filepath
+    product_id text not null references Products (id) on delete cascade,
+    -- MIME/Media type of the content
+    media_type text not null,
+    -- To keep the MIME/Media types order
+    entry_number integer not null,
+    primary key (product_id, media_type)
 );
-
-create trigger ProductsUpdates
-after update on Products
-for each row
-when (
-    old.name is distinct from new.name or
-    old.base is distinct from new.base or
-    old.version is distinct from new.version or
-    old.homepage is distinct from new.homepage or
-    old.repository is distinct from new.repository or
-    old.license is distinct from new.license or
-    old.description_hash is distinct from new.description_hash
-)
-begin
-    insert into ProductsHistory (
-        product_id,
-        collect_nr,
-        operation,
-        name,
-        base,
-        version,
-        homepage,
-        repository,
-        license,
-        description_hash
-    )
-    values (
-        old.id,
-        (select max(nr) from Collections),
-        'update',
-        case when old.name is distinct from new.name then old.name else null end,
-        case when old.base is distinct from new.base then old.base else null end,
-        case when old.version is distinct from new.version then old.version else null end,
-        case when old.homepage is distinct from new.homepage then old.homepage else null end,
-        case when old.repository is distinct from new.repository then old.repository else null end,
-        case when old.license is distinct from new.license then old.license else null end,
-        case when old.description_hash is distinct from new.description_hash then old.description_hash else null end
-    );
-end;
-
-create trigger ProductsInsertions
-after insert on Products
-for each row
-begin
-    insert into ProductsHistory (
-        product_id,
-        collect_nr,
-        operation,
-        name,
-        base,
-        version,
-        homepage,
-        repository,
-        license,
-        description_hash
-    )
-    values (
-        new.id,
-        (select max(nr) from Collections),
-        'insert',
-        new.name,
-        new.base,
-        new.version,
-        new.homepage,
-        new.repository,
-        new.license,
-        new.description_hash
-    );
-end;
-
-create trigger ProductsDeletions
-after delete on Products
-for each row
-begin
-    insert into ProductsHistory (
-        product_id,
-        collect_nr,
-        operation,
-        name,
-        base,
-        version,
-        homepage,
-        repository,
-        license,
-        description_hash
-    )
-    values (
-        old.id,
-        (select max(nr) from Collections),
-        'delete',
-        old.name,
-        old.base,
-        old.version,
-        old.homepage,
-        old.repository,
-        old.license,
-        old.description_hash
-    );
-end;
 
 create table ProductRelatedFiles (
-    last_collect_nr bigint not null references Collections (nr) on delete restrict,
+    latest_collection integer not null references Collections (id) on delete cascade,
     -- Product ID
-    product_id text not null references Products(id) on delete cascade,
+    product_id text not null,
+    filepath text not null,
+    primary key (product_id, filepath),
+    foreign key (product_id) references Products (id) on delete cascade,
+    foreign key (filepath) references CollectedFiles (filepath) on delete restrict
+);
+
+create table ProductRelatedHashedFiles (
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Product ID
+    product_id text not null,
     filepath text not null,
     file_hash text not null references FileHashes (hash) on delete restrict,
-    primary key (product_id, filepath)
+    primary key (product_id, filepath),
+    foreign key (product_id, filepath) references ProductRelatedFiles (product_id, filepath) on delete cascade
 );
 
 -- Table to map to properties of products.
 create table ProductProperties (
-    last_collect_nr bigint not null references Collections (nr) on delete restrict,
+    latest_collection integer not null references Collections (id) on delete cascade,
     product_id text not null,
     -- Key of the property
     property_key text not null,
@@ -155,3 +67,56 @@ create table ProductProperties (
     primary key (product_id, property_key),
     foreign key (product_id) references Products (id) on delete cascade
 );
+
+create table AddedProducts (
+    product_id text not null,
+    primary key (product_id),
+    foreign key (product_id) references Products (id) on delete cascade
+);
+
+create trigger ProductInsertions
+after insert on Products
+for each row
+begin
+    insert into AddedProducts (
+        product_id
+    )
+    values (
+        new.id
+    );
+end;
+
+create table RemovedProducts (
+    product_id text not null primary key
+);
+
+create trigger ProductDeletions
+after delete on Products
+for each row
+begin
+    insert into RemovedProducts (
+        product_id
+    )
+    values (
+        old.id
+    );
+end;
+
+create table ChangedProducts (
+    product_id text not null primary key references Products (id) on delete cascade
+);
+
+create trigger ProductChanges
+after update on Products
+for each row
+when (
+    old.data_hash is distinct from new.data_hash
+)
+begin
+    insert into ChangedProducts (
+        product_id
+    )
+    values (
+        old.id
+    );
+end;

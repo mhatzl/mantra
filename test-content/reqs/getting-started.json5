@@ -1,4 +1,5 @@
 {
+    origin: "Getting started schema example",
     requirements: [{
         id: "gs-req-1",
         title: "First requirement",

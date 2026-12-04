@@ -1,3 +1,4 @@
+use jiff::{SignedDuration, ZonedDateTime};
 use relative_path::RelativePathBuf;
 
 use crate::{
@@ -5,6 +6,7 @@ use crate::{
     encoding::TargetEncoding,
     product::ProductId,
     report::{
+        formattable_content::FormattableContent,
         product::ProductMetadata,
         review::ReviewReference,
         test_run::TestRunReference,
@@ -20,9 +22,6 @@ use crate::{
 pub struct TestCaseReference {
     pub product_id: ProductId,
     pub test_run_name: String,
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub test_run_date: time::OffsetDateTime,
     pub test_case_name: String,
     pub state: TestState,
 }
@@ -40,7 +39,6 @@ impl TestCaseReference {
         let test_run = TestRunReference {
             product_id: self.product_id.clone(),
             name: self.test_run_name.clone(),
-            utc_date: self.test_run_date,
             state: TestState::Unknown,
         };
 
@@ -83,7 +81,7 @@ pub struct TestCaseReportSchema {
     /// [req("testcov.test_case.id")]
     pub name: String,
     /// Optional description of the test case.
-    pub description: Option<String>,
+    pub description: Option<FormattableContent>,
     /// State of the test case.
     /// [req("testcov.test_case.state")]
     pub state: TestState,
@@ -95,18 +93,22 @@ pub struct TestCaseReportSchema {
     pub location: Option<TestCaseLocation>,
     /// Optional UTC date the test case execution started.
     ///
-    /// **Note:** The date must be given in ISO8601 format.
-    #[serde(with = "time::serde::iso8601::option")]
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
     #[schemars(with = "String")]
     #[serde(default)] // Needed due to: https://github.com/serde-rs/serde/issues/2878
-    pub utc_date: Option<time::OffsetDateTime>,
+    pub utc_date: Option<ZonedDateTime>,
     /// Optional duration about how long the test case took.
-    #[schemars(with = "String")]
+    #[schemars(with = "Option<f64>")]
     #[serde(with = "crate::test_runs::duration_as_saturating_seconds_f64", default)]
-    pub duration_sec: Option<time::Duration>,
+    pub duration_sec: Option<SignedDuration>,
     /// Optional field to store custom properties per test case.
     /// [req("testcov.test_case.metadata")]
     pub properties: Option<Properties>,
+    pub schema_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of the
+    /// test run this test case belongs to.
+    pub config_properties: Option<Vec<Properties>>,
     /// Optional logs that were output during the test case execution.
     // TODO: add req
     pub logs: Option<Vec<LogOutput>>,

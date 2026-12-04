@@ -1,28 +1,14 @@
 use std::ops::Deref;
 
+use jiff::ZonedDateTime;
 use relative_path::RelativePathBuf;
-use time::OffsetDateTime;
 
-use crate::{Line, Origin, Properties, Revision, product::ProductId, test_runs::TestCaseState};
+use crate::{
+    Line, Origin, Properties, Revision, media_type::MediaType, product::ProductId,
+    test_runs::TestCaseState,
+};
 
 use super::requirements::ReqId;
-
-/// A simplified format to specify the UTC date and time of a review.
-///
-/// **Examples:**
-/// - `2025-04-26 10:30utc+01`
-/// - `2025-10-20T12:30:10.147utc-04`
-pub const REVIEW_DATE_FORMAT: &[time::format_description::BorrowedFormatItem<'static>] = time::macros::format_description!(
-    "[year]-[month]-[day][first [T] [ ]][hour]:[minute][optional [:[second][optional [.[subsecond]]]]]utc[offset_hour sign:mandatory]"
-);
-
-time::serde::format_description!(pub review_date_format, OffsetDateTime, REVIEW_DATE_FORMAT);
-
-/// Tries to convert the given string to an [`OffsetDateTime`] using the [`REVIEW_DATE_FORMAT`].
-pub fn date_from_str(date: &str) -> Result<OffsetDateTime, time::error::Parse> {
-    OffsetDateTime::parse(date, REVIEW_DATE_FORMAT)
-        .or_else(|_| super::test_runs::test_date_from_str(date))
-}
 
 /// Defines the schema to exchange review related information.
 /// [req("exchange.review.schema")]
@@ -47,6 +33,31 @@ pub struct ReviewSchema {
     /// Optional base origin of the reviews in this entry.
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
+    /// Optional MIME/Media type of the general text added with this schema.
+    /// e.g rationales and revision summary
+    pub media_type: Option<MediaType>,
+}
+
+impl crate::Schema for ReviewSchema {
+    fn version(&self) -> &str {
+        if let Some(version) = &self.schema_version {
+            version
+        } else {
+            crate::SCHEMA_VERSION
+        }
+    }
+
+    fn product_id(&self) -> &Option<ProductId> {
+        &self.product_id
+    }
+
+    fn origin(&self) -> &Option<Origin> {
+        &self.origin
+    }
+
+    fn media_type(&self) -> &Option<MediaType> {
+        &self.media_type
+    }
 }
 
 /// Defines the fields for a review.
@@ -60,15 +71,16 @@ pub struct Review {
     /// [req("review.id")]
     pub name: String,
     /// The UTC date and time the review was started.
+    ///
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
+    ///
+    /// If no time zone is set, the system one is used as fallback.
+    ///
     /// [req("review.id")]
-    #[serde(with = "review_date_format")]
-    #[schemars(
-        with = "String",
-        regex(
-            pattern = r"(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})(T| )(?<hour>\d{2}):(?<minute>\d{2})(?<second>:\d{2}(?<subsecond>\.\d{3})?)?utc(?<utc>(-|+)\d{2})"
-        )
-    )]
-    pub utc_date: OffsetDateTime,
+    #[serde(deserialize_with = "crate::deserialize_zoned_datetime")]
+    #[schemars(with = "String")]
+    pub utc_date: ZonedDateTime,
     /// The authors that were part of the review.
     /// [req("review.authors")]
     pub authors: Vec<String>,
@@ -103,7 +115,7 @@ pub struct VerifiedRequirementGroup {
     #[serde(alias = "ids")]
     pub id: OneOrMultRequirementIds,
     /// Mandatory comment explaining the manual verification.
-    pub comment: String,
+    pub rationale: String,
 }
 
 /// Variant to allow setting either one or more requirement IDs for manual verification.
@@ -146,10 +158,6 @@ impl std::fmt::Display for OneOrMultRequirementIds {
 pub struct OverrideTestRun {
     /// Name of the test run.
     pub name: String,
-    /// The UTC date the test run execution started.
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub utc_date: time::OffsetDateTime,
     /// List of test case state overrides.
     /// [req("review.test_case_state")]
     #[serde(alias = "test", default)]
@@ -188,7 +196,7 @@ pub struct OverrideTestCaseState {
     /// The new state that is set with this override.
     pub new: TestCaseState,
     /// Mandatory comment explaining why the state is overriden via review.
-    pub comment: String,
+    pub rationale: String,
 }
 
 /// Code coverage overrides per file.
@@ -214,11 +222,11 @@ pub struct OverrideFileCoverage {
 #[serde(deny_unknown_fields)]
 pub struct OverrideCoveredLineInfo {
     /// The number of lines affected by this override.
-    #[serde(alias = "nr")]
-    pub nrs: Vec<Line>,
-    /// The new number of times the set lines are reached during a test run or test case execution.
-    /// If None, the line is marked to be ignored from line coverage analysis.
-    pub hits: Option<i64>,
+    #[serde(alias = "number")]
+    pub numbers: Vec<Line>,
+    /// Override if the lines were covered during a test run or test case execution.
+    /// If None, the line is marked to be excluded from line coverage analysis.
+    pub covered: Option<bool>,
     /// Mandatory comment explaining the change to the code coverage information.
-    pub comment: String,
+    pub rationale: String,
 }

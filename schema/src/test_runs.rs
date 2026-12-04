@@ -1,18 +1,10 @@
-use time::{Duration, OffsetDateTime};
+use jiff::{SignedDuration, ZonedDateTime};
 
+use crate::media_type::MediaType;
 use crate::path::RelativePathBuf;
 use crate::product::ProductId;
 use crate::{ConversionError, FmtHash};
 use crate::{Line, Origin, Properties, Revision, requirements::ReqId};
-
-/// Tries to convert the given string to an [`OffsetDateTime`]
-/// using the [`Iso8601`](time::format_description::well_known::Iso8601) format.
-pub fn test_date_from_str(date: &str) -> Result<OffsetDateTime, time::error::Parse> {
-    OffsetDateTime::parse(
-        date,
-        &time::format_description::well_known::Iso8601::PARSING,
-    )
-}
 
 /// Defines the schema to exchange test and coverage related information.
 /// [req("exchange.testcov.schema")]
@@ -28,6 +20,9 @@ pub struct TestRunSchema {
     /// Optional product ID to specify the product the test runs are part of.
     /// If this field is not set, the ID of the product whose configuration included this schema is used.
     pub product_id: Option<ProductId>,
+    /// Optional name of the parent test run that test runs in this schema should be grouped under.
+    /// Allows to split larger test results into multiple files, while preserving test run grouping.
+    pub parent: Option<String>,
     /// List of test runs containing test and coverage information.
     pub test_runs: Vec<TestRun>,
     /// Optional properties related to all test runs in this entry.
@@ -43,6 +38,31 @@ pub struct TestRunSchema {
     /// Optional base origin of the test runs in this entry.
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
+    /// Optional MIME/Media type of the general text added with this schema.
+    /// e.g description and revision summary
+    pub media_type: Option<MediaType>,
+}
+
+impl crate::Schema for TestRunSchema {
+    fn version(&self) -> &str {
+        if let Some(version) = &self.schema_version {
+            version
+        } else {
+            crate::SCHEMA_VERSION
+        }
+    }
+
+    fn product_id(&self) -> &Option<ProductId> {
+        &self.product_id
+    }
+
+    fn origin(&self) -> &Option<Origin> {
+        &self.origin
+    }
+
+    fn media_type(&self) -> &Option<MediaType> {
+        &self.media_type
+    }
 }
 
 /// Represents a test run in *mantra*.
@@ -57,11 +77,15 @@ pub struct TestRun {
     pub name: String,
     /// The UTC date the test run execution started.
     ///
-    /// **Note:** The date must be given in ISO8601 format.
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
+    ///
+    /// If no time zone is set, the system one is used as fallback.
+    ///
     /// [req("testcov.test_run.date")]
-    #[serde(with = "time::serde::iso8601")]
+    #[serde(deserialize_with = "crate::deserialize_zoned_datetime")]
     #[schemars(with = "String")]
-    pub utc_date: time::OffsetDateTime,
+    pub utc_date: ZonedDateTime,
     /// Optional description of the test run.
     pub description: Option<String>,
     /// Optional revisions for the test run.
@@ -69,20 +93,13 @@ pub struct TestRun {
     /// Optional origin of the test run.
     /// [req("testcov.test_run.origin")]
     pub origin: Option<Origin>,
-    /// Nr of test cases that are part of the test run.
-    ///
-    /// **Note:** Must match with the number of entries in the `test_cases` field,
-    /// plus the number of entries in the `test_cases` fields of all child test runs.
-    /// In case this differs, it indicates that not all test cases have finished execution.
-    #[serde(alias = "nr_of_tests")]
-    pub nr_of_test_cases: u32,
     /// Optional field to store custom information per test run.
     /// [req("testcov.test_run.metadata")]
     pub properties: Option<Properties>,
     /// Optional duration about how long the test run took.
     #[schemars(with = "Option<f64>")]
     #[serde(with = "duration_as_saturating_seconds_f64", default)]
-    pub duration_sec: Option<Duration>,
+    pub duration_sec: Option<SignedDuration>,
     /// Optional logs that were output during the execution of the test run.
     ///
     // TODO: add req
@@ -124,15 +141,18 @@ pub struct TestCase {
     pub location: Option<TestCaseLocation>,
     /// Optional UTC date the test case execution started.
     ///
-    /// **Note:** The date must be given in ISO8601 format.
-    #[serde(with = "time::serde::iso8601::option")]
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
+    ///
+    /// If no time zone is set, the system one is used as fallback.
+    #[serde(deserialize_with = "crate::deserialize_opt_zoned_datetime")]
     #[schemars(with = "String")]
     #[serde(default)] // Needed due to: https://github.com/serde-rs/serde/issues/2878
-    pub utc_date: Option<time::OffsetDateTime>,
+    pub utc_date: Option<ZonedDateTime>,
     /// Optional duration about how long the test case took.
     #[schemars(with = "Option<f64>")]
     #[serde(with = "duration_as_saturating_seconds_f64", default)]
-    pub duration_sec: Option<Duration>,
+    pub duration_sec: Option<SignedDuration>,
     /// Optional field to store custom properties per test case.
     /// [req("testcov.test_case.metadata")]
     pub properties: Option<Properties>,
@@ -196,7 +216,7 @@ pub enum TestCaseState {
 }
 
 impl TestCaseState {
-    pub fn as_nr(&self) -> i32 {
+    pub const fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -205,13 +225,13 @@ impl TryFrom<i64> for TestCaseState {
     type Error = ConversionError;
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
-        if value == TestCaseState::Failed.as_nr() as i64 {
+        if value == TestCaseState::Failed.as_number() as i64 {
             Ok(TestCaseState::Failed)
-        } else if value == TestCaseState::Skipped.as_nr() as i64 {
+        } else if value == TestCaseState::Skipped.as_number() as i64 {
             Ok(TestCaseState::Skipped)
-        } else if value == TestCaseState::Passed.as_nr() as i64 {
+        } else if value == TestCaseState::Passed.as_number() as i64 {
             Ok(TestCaseState::Passed)
-        } else if value == TestCaseState::Unknown.as_nr() as i64 {
+        } else if value == TestCaseState::Unknown.as_number() as i64 {
             Ok(TestCaseState::Unknown)
         } else {
             Err(ConversionError::UnknownState)
@@ -246,7 +266,7 @@ pub struct CoveredFile {
 #[serde(deny_unknown_fields)]
 pub struct CoveredLine {
     /// The line number.
-    pub nr: Line,
+    pub number: Line,
     /// The number of times this line has been reached during execution of a test run or test case.
     /// If None, the line is marked to be ignored from line coverage analysis.
     ///
@@ -263,7 +283,7 @@ impl std::cmp::PartialOrd for CoveredLine {
 
 impl std::cmp::Ord for CoveredLine {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        match self.nr.cmp(&other.nr) {
+        match self.number.cmp(&other.number) {
             std::cmp::Ordering::Equal => self.hits.cmp(&other.hits),
             cmp => cmp,
         }
@@ -309,7 +329,7 @@ pub enum LogSource {
 }
 
 impl LogSource {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -327,9 +347,9 @@ impl TryFrom<i64> for LogSource {
     type Error = ConversionError;
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
-        if value == LogSource::Stdout.as_nr() as i64 {
+        if value == LogSource::Stdout.as_number() as i64 {
             Ok(LogSource::Stdout)
-        } else if value == LogSource::Stderr.as_nr() as i64 {
+        } else if value == LogSource::Stderr.as_number() as i64 {
             Ok(LogSource::Stderr)
         } else {
             Err(ConversionError::UnknownState)
@@ -338,20 +358,20 @@ impl TryFrom<i64> for LogSource {
 }
 
 pub mod duration_as_saturating_seconds_f64 {
+    use jiff::SignedDuration;
     use serde::de::Visitor;
-    use time::Duration;
 
-    pub fn serialize<S>(duration: &Option<Duration>, serializer: S) -> Result<S::Ok, S::Error>
+    pub fn serialize<S>(duration: &Option<SignedDuration>, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
         match duration {
-            Some(value) => serializer.serialize_f64(value.as_seconds_f64()),
+            Some(value) => serializer.serialize_f64(value.as_secs_f64()),
             None => serializer.serialize_none(),
         }
     }
 
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<Duration>, D::Error>
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<SignedDuration>, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
@@ -361,7 +381,7 @@ pub mod duration_as_saturating_seconds_f64 {
     struct OptionDurationVisitor;
 
     impl<'de> Visitor<'de> for OptionDurationVisitor {
-        type Value = Option<Duration>;
+        type Value = Option<SignedDuration>;
 
         fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
             write!(formatter, "optional duration as f64 seconds.")
@@ -392,7 +412,7 @@ pub mod duration_as_saturating_seconds_f64 {
     struct DurationVisitor;
 
     impl<'de> Visitor<'de> for DurationVisitor {
-        type Value = Duration;
+        type Value = SignedDuration;
 
         fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
             write!(formatter, "duration as f64 seconds.")
@@ -402,7 +422,7 @@ pub mod duration_as_saturating_seconds_f64 {
         where
             E: serde::de::Error,
         {
-            Ok(time::Duration::saturating_seconds_f64(v))
+            Ok(SignedDuration::from_secs_f64(v))
         }
     }
 }

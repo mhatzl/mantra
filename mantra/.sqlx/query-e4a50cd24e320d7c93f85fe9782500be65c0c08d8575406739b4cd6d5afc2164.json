@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            delete from CoverableLinesPerFilepath\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "e4a50cd24e320d7c93f85fe9782500be65c0c08d8575406739b4cd6d5afc2164"
+}

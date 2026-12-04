@@ -1,3 +1,4 @@
+use crate::media_type::MediaType;
 use crate::path::RelativePathBuf;
 
 use crate::product::ProductId;
@@ -28,6 +29,34 @@ pub struct AnnotationSchema {
     /// Optional base origin of the files in this entry.
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
+    /// Optional MIME/Media type of the general text added with this schema.
+    /// e.g exclusion rationale
+    ///
+    /// **Note:** This has no affect on the MIME/Media types of the file content.
+    /// This is extracted based on the file extension.
+    pub media_type: Option<MediaType>,
+}
+
+impl crate::Schema for AnnotationSchema {
+    fn version(&self) -> &str {
+        if let Some(version) = &self.schema_version {
+            version
+        } else {
+            crate::SCHEMA_VERSION
+        }
+    }
+
+    fn product_id(&self) -> &Option<ProductId> {
+        &self.product_id
+    }
+
+    fn origin(&self) -> &Option<Origin> {
+        &self.origin
+    }
+
+    fn media_type(&self) -> &Option<MediaType> {
+        &self.media_type
+    }
 }
 
 /// The annotation information per file.
@@ -80,8 +109,8 @@ pub struct Annotations {
 pub struct CoverageExclude {
     /// The kind of coverage exclusion.
     pub kind: CoverageExcludeKind,
-    /// Mandatory comment on why the exclusion is acceptable.
-    pub comment: String,
+    /// Mandatory rationale on why the exclusion is acceptable.
+    pub rationale: String,
 }
 
 impl CoverageExclude {
@@ -198,7 +227,7 @@ pub enum TraceKind {
 }
 
 impl TraceKind {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -276,7 +305,7 @@ pub enum CodeBlockKind {
 }
 
 impl CodeBlockKind {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -388,7 +417,7 @@ pub enum ElementKind {
 }
 
 impl ElementKind {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -410,4 +439,21 @@ impl TryFrom<i64> for ElementKind {
             _ => Err(ConversionError::UnknownKind),
         }
     }
+}
+
+/// The source of an element identifier.
+///
+/// Since different configurations may result in different identifiers for the same element,
+/// the source is used to store this configuration info.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ElementIdentSource {
+    /// Identifier was defined in the schema that defined the element.
+    /// Value is the schema hash.
+    Schema(FmtHash),
+    /// Identifier was defined in a language server index format (LSIF) file.
+    /// Value is a generic JSON value to store language and tooling specific data
+    /// that was set when generating the LSIF content.
+    Lsif(serde_json::Value),
+    Other(serde_json::Value),
 }

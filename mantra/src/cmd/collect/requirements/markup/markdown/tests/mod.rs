@@ -1,4 +1,4 @@
-use mantra_schema::{path::RelativePathBuf, product::ProductId};
+use mantra_schema::{mime_guess, path::RelativePathBuf, product::ProductId};
 
 use crate::cmd::collect::requirements::markup::markdown;
 
@@ -128,6 +128,19 @@ fn parents_and_dot_combination() {
 #[test]
 fn single_requirement() {
     let schema = expect_schema!("single_requirement.md");
+
+    insta::with_settings!(
+        {
+            omit_expression => true
+        }, {
+            insta::assert_ron_snapshot!(schema);
+        }
+    );
+}
+
+#[test]
+fn original_description() {
+    let schema = expect_schema!("original_description.md");
 
     insta::with_settings!(
         {

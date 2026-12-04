@@ -7,7 +7,7 @@ use mantra_schema::{
         requirements::RequirementsSummary,
         reviews::ReviewsSummary,
         test_run::{TestCasesOverview, TestRunReference},
-        tests::TestsSummary,
+        tests::{TestCoverageSummary, TestsSummary},
     },
 };
 
@@ -69,7 +69,9 @@ pub async fn create_report<'db, 'templates>(
     create_sources_structure(transaction, &writer, &products).await?;
 
     let mut product_overviews = Vec::with_capacity(products.len());
-    let mut products_summary = ProductSummary::default();
+
+    let products_coverage = get_products_coverage(transaction).await?;
+    let mut products_summary = ProductSummary::new(products_coverage);
 
     for product in products {
         product_overviews.push(ProductMetadata {
@@ -83,7 +85,9 @@ pub async fn create_report<'db, 'templates>(
         });
 
         let product_summary = create_product_structure(transaction, &writer, product).await?;
-        products_summary.add(&product_summary);
+        products_summary.add_requirements(&product_summary.requirements);
+        products_summary.add_test_cases(&product_summary.test_cases);
+        products_summary.add_reviews(&product_summary.reviews);
     }
 
     create_products_structure(
@@ -141,14 +145,16 @@ async fn create_product_structure<'db, 'templates>(
 
     let requirements_summary = create_requirements_structure(transaction, writer, &product).await?;
     let reviews_summary = create_reviews_structure(transaction, writer, &product).await?;
-    let test_cases_summary = create_tests_structure(transaction, writer, &product).await?;
+    let (tests_coverage_summary, test_cases_summary) =
+        create_tests_structure(transaction, writer, &product).await?;
 
     let product_summary = ProductSummary {
         requirements: requirements_summary,
         test_cases: test_cases_summary,
         reviews: reviews_summary,
+        coverage: tests_coverage_summary,
     };
-    product.summary = product_summary;
+    product.summary = product_summary.clone();
 
     writer
         .write_file(
@@ -159,6 +165,12 @@ async fn create_product_structure<'db, 'templates>(
         .await?;
 
     Ok(product_summary)
+}
+
+async fn get_products_coverage<'db>(
+    transaction: &mut MantraTransaction<'db>,
+) -> Result<TestCoverageSummary, anyhow::Error> {
+    super::db::schemas::products::generate_overall_test_coverage(transaction).await
 }
 
 async fn create_requirements_structure<'db, 'templates>(
@@ -185,10 +197,13 @@ async fn create_requirements_structure<'db, 'templates>(
         .failed
         .iter()
         .chain(requirements_schema.requirements.skipped.iter())
-        .chain(requirements_schema.requirements.unverified.iter())
+        .chain(requirements_schema.requirements.unknown.iter())
+        .chain(requirements_schema.requirements.satisfied.iter())
         .chain(requirements_schema.requirements.verified.iter())
+        .chain(requirements_schema.requirements.partially_verified.iter())
         .chain(requirements_schema.requirements.excluded.iter())
         .chain(requirements_schema.requirements.deprecated.iter())
+        .chain(requirements_schema.requirements.draft.iter())
     {
         let req_path = req.os_path().to_path(writer.base_path());
         if let Some(parent_path) = req_path.parent() {
@@ -265,7 +280,7 @@ async fn create_tests_structure<'db, 'templates>(
     transaction: &mut MantraTransaction<'db>,
     writer: &ReportWriter<'templates>,
     product: &ProductReportSchema,
-) -> Result<TestsSummary, anyhow::Error> {
+) -> Result<(TestCoverageSummary, TestsSummary), anyhow::Error> {
     let test_runs_path = product
         .id
         .os_path()
@@ -303,6 +318,8 @@ async fn create_tests_structure<'db, 'templates>(
             .await?;
     }
 
+    let tests_coverage_summary = test_runs_schema.coverage.summary;
+
     writer
         .write_file(
             &test_runs_path,
@@ -311,7 +328,7 @@ async fn create_tests_structure<'db, 'templates>(
         )
         .await?;
 
-    Ok(test_cases_summary)
+    Ok((tests_coverage_summary, test_cases_summary))
 }
 
 async fn create_test_cases_structure<'db, 'templates>(

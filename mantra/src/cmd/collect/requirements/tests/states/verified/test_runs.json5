@@ -1,8 +1,7 @@
 {
     test_runs: [{
         name: "test-run-1",
-        utc_date: "2026-02-19T11:16:58Z",
-        nr_of_test_cases: 3,
+        utc_date: "2026-02-19 11:16:58",
         test_cases: [{
             name: "verifying-case",
             state: "passed",
@@ -12,13 +11,13 @@
             covered_files: [{
                 filepath: "test.rs",
                 lines: [{
-                    nr: 10,
+                    number: 10,
                     hits: 1,
                 },{
-                    nr: 20,
+                    number: 20,
                     hits: 1,
                 },{
-                    nr: 120,
+                    number: 120,
                     hits: 1,
                 }]
             }]

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        select gj.content\n        from Reviews r, ReviewCollectConfigs rc, ConfigCollectedSchemas cs, GeneralJson gj\n        where r.product_id = $1 and r.name = $2\n        and r.schema_hash = cs.schema_hash\n        and cs.product_id = r.product_id\n        and cs.cfg_entry = rc.cfg_entry\n        and rc.product_id = r.product_id\n        and gj.hash = rc.origin_hash\n        order by cs.cfg_entry\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "content",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "GeneralJson",
+            "name": "content"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "936831afcf234c32c15136c7168b31c4bd170cb0622463d27cb8ad2eb46d6de2"
+}

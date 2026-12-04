@@ -1,4 +1,4 @@
-use crate::{IdentError, Origin, Properties, product::ProductId};
+use crate::{IdentError, Origin, Properties, media_type::MediaType, product::ProductId};
 
 /// Defines the schema to exchange requirements related information.
 /// [req("exchange.requirements.schema")]
@@ -24,6 +24,31 @@ pub struct RequirementSchema {
     /// Optional base origin of the requirements in this entry.
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
+    /// Optional MIME/Media type of the general text added with this schema.
+    /// e.g description and title
+    pub media_type: Option<MediaType>,
+}
+
+impl crate::Schema for RequirementSchema {
+    fn version(&self) -> &str {
+        if let Some(version) = &self.schema_version {
+            version
+        } else {
+            crate::SCHEMA_VERSION
+        }
+    }
+
+    fn product_id(&self) -> &Option<ProductId> {
+        &self.product_id
+    }
+
+    fn origin(&self) -> &Option<Origin> {
+        &self.origin
+    }
+
+    fn media_type(&self) -> &Option<MediaType> {
+        &self.media_type
+    }
 }
 
 /// Type for a requirement ID.
@@ -89,12 +114,16 @@ pub struct Requirement {
     /// ID of the requirement.
     /// [req("req.id")]
     pub id: ReqId,
-    /// Optional list of parent requirement IDs.
+    /// Optional list of parent requirement relations.
     /// [req("req.hierarchy.mult_parents")]
-    pub parents: Option<Vec<RequirementPk>>,
+    pub parents: Option<Vec<RequirementRelation>>,
+    /// Optional list of child requirement relations.
+    /// [req("req.hierarchy.explicit_children")]
+    pub children: Option<Vec<RequirementRelation>>,
     /// Title of the requirement.
     /// [req("req.title")]
     pub title: String,
+    pub kind: Option<String>,
     /// Optional description of the requirement.
     /// [req("req.description")]
     pub description: Option<String>,
@@ -106,26 +135,23 @@ pub struct Requirement {
     /// **Note:** All potential children of such a requirement are also marked
     /// to require manual verification.
     /// [req("req.manual")]
-    #[serde(default)]
-    pub manual_verification: bool,
+    pub manual_verification: Option<bool>,
     /// true: Marks the requirement to be deprecated.
     ///
     /// **Note:** All potential children of such a requirement are also marked as deprecated.
     /// [req("req.deprecated")]
-    #[serde(default)]
-    pub deprecated: bool,
+    pub deprecated: Option<bool>,
     /// true: Instructs mantra to exclude the requirement for the product it is mapped to.
     ///
     /// **Note:** All potential children of such a requirement will also be excluded.
     /// [req("req.exclude")]
-    #[serde(default)]
-    pub exclude: bool,
+    pub exclude: Option<bool>,
     /// true: Instructs mantra to treat the requirement for the product as optional.
     ///
     /// **Note:** All potential children of such a requirement are also marked as optional.
     /// [req("req.optional")]
-    #[serde(default)]
-    pub optional: bool,
+    pub optional: Option<bool>,
+    pub draft: Option<bool>,
     /// Optional list of requirements that this requirement replaces.
     /// Replacing a requirement is only possible inside the same product and marks replaced requirements as *deprecated*.
     pub replaces: Option<Vec<ReqId>>,
@@ -139,16 +165,138 @@ impl Requirement {
         Self {
             id,
             parents: None,
+            children: None,
             title,
+            kind: None,
             description: None,
             origin,
-            manual_verification: false,
-            deprecated: false,
-            exclude: false,
-            optional: false,
+            manual_verification: None,
+            deprecated: None,
+            exclude: None,
+            optional: None,
+            draft: None,
             replaces: None,
             properties: None,
         }
+    }
+}
+
+/// This struct defines the relation between requirements.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct RequirementRelation {
+    /// ID of the related requirement.
+    /// [req("req.id")]
+    pub id: ReqId,
+    /// ID of the product the related requirement is defined in.
+    /// If `None`, the related requirement is assumed to be in the same product.
+    pub product_id: Option<ProductId>,
+    /// `true` marks the relation as optional.
+    pub optional: Option<bool>,
+    /// Optional aspect that is covered by this relation.
+    pub aspect: Option<String>,
+}
+
+impl RequirementRelation {
+    pub fn new_minimal(id: ReqId) -> Self {
+        Self {
+            id,
+            product_id: None,
+            optional: None,
+            aspect: None,
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for RequirementRelation {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        fn deserialize_str_or_obj<'de, D>(deserializer: D) -> Result<RequirementRelation, D::Error>
+        where
+            D: serde::Deserializer<'de>,
+        {
+            struct StrOrObj;
+
+            impl<'de> serde::de::Visitor<'de> for StrOrObj {
+                type Value = RequirementRelation;
+
+                fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    formatter.write_str("string or a map with keys `id` and `product_id`")
+                }
+
+                fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+                where
+                    E: serde::de::Error,
+                {
+                    Ok(RequirementRelation::new_minimal(
+                        ReqId::new(value.to_owned())
+                            .map_err(|err| serde::de::Error::custom(err.to_string()))?,
+                    ))
+                }
+
+                fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+                where
+                    A: serde::de::MapAccess<'de>,
+                {
+                    #[derive(serde::Deserialize)]
+                    #[serde(field_identifier, rename_all = "snake_case")]
+                    enum Field {
+                        Id,
+                        ProductId,
+                        Optional,
+                        Aspect,
+                    }
+
+                    let mut req_id = None;
+                    let mut product_id = None;
+                    let mut optional = None;
+                    let mut aspect = None;
+
+                    while let Some(field) = map.next_key()? {
+                        match field {
+                            Field::Id => {
+                                if req_id.is_some() {
+                                    return Err(serde::de::Error::duplicate_field("id"));
+                                }
+                                req_id = Some(map.next_value()?);
+                            }
+                            Field::ProductId => {
+                                if product_id.is_some() {
+                                    return Err(serde::de::Error::duplicate_field("product_id"));
+                                }
+                                product_id = Some(map.next_value()?);
+                            }
+                            Field::Optional => {
+                                if optional.is_some() {
+                                    return Err(serde::de::Error::duplicate_field("optional"));
+                                }
+                                optional = Some(map.next_value()?);
+                            }
+                            Field::Aspect => {
+                                if aspect.is_some() {
+                                    return Err(serde::de::Error::duplicate_field("aspect"));
+                                }
+                                aspect = Some(map.next_value()?);
+                            }
+                        }
+                    }
+                    let req_id = req_id.ok_or_else(|| serde::de::Error::missing_field("id"))?;
+                    let product_id = product_id.unwrap_or_default();
+                    Ok(RequirementRelation {
+                        id: req_id,
+                        product_id,
+                        optional,
+                        aspect,
+                    })
+                }
+            }
+
+            deserializer.deserialize_any(StrOrObj)
+        }
+
+        deserialize_str_or_obj(deserializer)
     }
 }
 
@@ -242,7 +390,10 @@ impl<'de> serde::Deserialize<'de> for RequirementPk {
 mod tests {
     use std::ops::Deref;
 
-    use crate::requirements::RequirementPk;
+    use crate::{
+        product::ProductId,
+        requirements::{RequirementPk, RequirementRelation},
+    };
 
     #[test]
     fn de_pk_str() {
@@ -304,5 +455,101 @@ mod tests {
             "Requirement ID taken from 'id' field"
         );
         assert!(pk.product_id.is_none(), "Product ID is optional");
+    }
+
+    #[test]
+    fn de_relation_str() {
+        let rr: RequirementRelation = serde_json::from_str(r#""req-id""#).unwrap();
+
+        assert_eq!(rr.id.deref(), "req-id", "Requirement ID taken from string");
+        assert!(
+            rr.product_id.is_none(),
+            "Product ID ignored when deserializing from string"
+        );
+    }
+
+    #[test]
+    fn de_relation_obj() {
+        let rr: RequirementRelation = serde_json::from_value(serde_json::json!({
+            "id": "req-id",
+            "product_id": "product-id"
+        }))
+        .unwrap();
+
+        assert_eq!(
+            rr.id.deref(),
+            "req-id",
+            "Requirement ID taken from 'id' field"
+        );
+        assert_eq!(
+            rr.product_id.as_deref(),
+            Some(&"product-id".to_string()),
+            "Product ID taken from 'product-id' field"
+        );
+    }
+
+    #[test]
+    fn de_relation_obj_unknown_field() {
+        let rr: Result<RequirementRelation, serde_json::Error> =
+            serde_json::from_value(serde_json::json!({
+                "id": "req-id",
+                "product_id": "product-id",
+                "other-field": "bad"
+            }));
+
+        assert!(rr.is_err());
+        assert_eq!(
+            rr.unwrap_err().to_string(),
+            "unknown field `other-field`, expected one of `id`, `product_id`, `optional`, `aspect`"
+        );
+    }
+
+    #[test]
+    fn de_relation_obj_only_id() {
+        let rr: RequirementRelation = serde_json::from_value(serde_json::json!({
+            "id": "req-id"
+        }))
+        .unwrap();
+
+        assert_eq!(
+            rr.id.deref(),
+            "req-id",
+            "Requirement ID taken from 'id' field"
+        );
+        assert!(rr.product_id.is_none(), "Product ID is optional");
+        assert!(rr.optional.is_none(), "Optional marker is optional");
+        assert!(rr.aspect.is_none(), "Aspect is optional");
+    }
+
+    #[test]
+    fn de_relation_obj_all_values() {
+        let rr: RequirementRelation = serde_json::from_value(serde_json::json!({
+            "id": "req-id",
+            "product_id": "product-id",
+            "optional": true,
+            "aspect": "relation aspect"
+        }))
+        .unwrap();
+
+        assert_eq!(
+            rr.id.deref(),
+            "req-id",
+            "Requirement ID taken from 'id' field"
+        );
+        assert_eq!(
+            rr.product_id,
+            Some(ProductId::new("product-id".to_string()).unwrap()),
+            "Product ID taken from 'product_id' field"
+        );
+        assert_eq!(
+            rr.optional,
+            Some(true),
+            "Optional taken from 'optional' field"
+        );
+        assert_eq!(
+            rr.aspect,
+            Some("relation aspect".to_string()),
+            "Aspect taken from 'aspect' field"
+        );
     }
 }

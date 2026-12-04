@@ -1,13 +1,10 @@
-use std::str::FromStr;
-
-use mantra_schema::path::RelativePathBuf;
-
 #[cfg(test)]
 pub mod test_stub;
 
+pub type SqlDb = sqlx::sqlite::Sqlite;
 pub type MantraPool = sqlx::SqlitePool;
 pub type MantraConnection = sqlx::sqlite::SqliteConnection;
-pub type MantraTransaction<'db> = sqlx::Transaction<'db, sqlx::sqlite::Sqlite>;
+pub type MantraTransaction<'db> = sqlx::Transaction<'db, SqlDb>;
 
 #[derive(Debug)]
 pub struct MantraDb {
@@ -107,39 +104,5 @@ impl MantraDb {
 
     pub(crate) async fn close(self) {
         self.pool.close().await
-    }
-}
-
-pub(crate) type Filepath = sqlx::types::Text<SqlFilepath>;
-
-#[derive(Debug, Clone)]
-pub(crate) struct SqlFilepath(RelativePathBuf);
-
-pub(crate) trait FilepathExt {
-    fn to_filepath(self) -> Filepath;
-    fn from_filepath(filepath: Filepath) -> Self;
-}
-
-impl FilepathExt for RelativePathBuf {
-    fn to_filepath(self) -> Filepath {
-        sqlx::types::Text(SqlFilepath(self))
-    }
-
-    fn from_filepath(filepath: Filepath) -> Self {
-        filepath.0.0
-    }
-}
-
-impl FromStr for SqlFilepath {
-    type Err = anyhow::Error;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(SqlFilepath(RelativePathBuf::from_path(s)?))
-    }
-}
-
-impl std::fmt::Display for SqlFilepath {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
     }
 }

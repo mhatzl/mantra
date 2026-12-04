@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            insert into FailedTestRuns (\n                product_id,\n                test_run_name\n            )\n            with TestRunsWithFailedTestCase (\n                product_id,\n                test_run_name\n            ) as (\n                select\n                    product_id,\n                    test_run_name\n                from ResolvedTestCaseStates\n                -- neither passed, skipped, or obsolete\n                where state != $1 and state != $2 and state != $3\n            ), IndirectFailedTestRun (\n                product_id,\n                test_run_name\n            ) as (\n                select\n                    d.product_id,\n                    d.test_run_name\n                from TestRunDescendants d, TestRunsWithFailedTestCase f\n                where d.product_id = f.product_id\n                and d.descendant_test_run_name = f.test_run_name\n            )\n            select\n                product_id,\n                test_run_name\n            from TestRunsWithFailedTestCase\n\n            union\n\n            select\n                product_id,\n                test_run_name\n            from IndirectFailedTestRun\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "c7e5ad34e9999526ac5150eb870ac9cdba696b9dd3694a8bb496eef30a5b7dc4"
+}

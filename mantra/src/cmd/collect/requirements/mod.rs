@@ -1,10 +1,11 @@
 use anyhow::Context;
 use ignore::types::TypesBuilder;
-use mantra_schema::{path::RelativePath, product::ProductId, requirements::RequirementSchema};
+use mantra_schema::{FmtHash, product::ProductId, requirements::RequirementSchema};
 
 use crate::cmd::collect::{
     cfg::{CollectRequirementsConfig, RequirementSourceVariant},
     collector::{CollectableFile, SingleFileCollectable},
+    products::collection::ProductCollection,
     walker,
 };
 
@@ -14,7 +15,7 @@ pub mod markup;
 #[cfg(test)]
 mod tests;
 
-impl<'db> SingleFileCollectable<'db, RequirementSchema> for CollectRequirementsConfig {
+impl<'db, 'c> SingleFileCollectable<'db, 'c, RequirementSchema> for CollectRequirementsConfig {
     fn path(&self) -> &mantra_schema::path::RelativePath {
         &self.path
     }
@@ -62,18 +63,13 @@ impl<'db> SingleFileCollectable<'db, RequirementSchema> for CollectRequirementsC
     }
 
     async fn update_db(
-        collection: &mut super::Collection<'db>,
-        filepath: &RelativePath,
-        schema: RequirementSchema,
+        collection: &mut ProductCollection<'db, 'c>,
+        schema: &RequirementSchema,
+        schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
         collection
-            .update_per_req_schema(filepath, schema)
+            .update_per_req_schema(schema, schema_hash)
             .await
-            .with_context(|| {
-                format!(
-                    "Failed updating requirements collected from file '{}'",
-                    filepath
-                )
-            })
+            .context("Failed updating requirements")
     }
 }

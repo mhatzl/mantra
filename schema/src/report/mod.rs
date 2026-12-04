@@ -1,5 +1,8 @@
+use crate::report::formattable_content::FormattableContent;
+
 pub mod annotations;
 pub mod evidence_matrix;
+pub mod formattable_content;
 pub mod nav;
 pub mod product;
 pub mod products;
@@ -41,14 +44,12 @@ impl Aggregated {
     }
 }
 
-fn encode_utc_date(utc_date: &time::OffsetDateTime) -> String {
-    format!(
-        "{}-{:02}-{:02}_{:02}-{:02}-{:02}",
-        utc_date.year(),
-        utc_date.month() as u8,
-        utc_date.day(),
-        utc_date.hour(),
-        utc_date.minute(),
-        utc_date.second()
-    )
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(deny_unknown_fields)]
+pub struct ResolvedRevision {
+    pub number: i64,
+    pub authors: Vec<String>,
+    pub summary: FormattableContent,
 }

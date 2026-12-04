@@ -1,12 +1,13 @@
+use jiff::ZonedDateTime;
 use relative_path::RelativePathBuf;
-use time::OffsetDateTime;
 
 use crate::{
-    ConversionError, Line, Origin, Properties, REVIEWS_FOLDER_NAME, Revision,
+    ConversionError, Line, Origin, Properties, REVIEWS_FOLDER_NAME,
     encoding::TargetEncoding,
     product::ProductId,
     report::{
-        product::ProductMetadata, requirement::RequirementReference, test_case::TestCaseReference,
+        ResolvedRevision, formattable_content::FormattableContent, product::ProductMetadata,
+        requirement::RequirementReference, test_case::TestCaseReference,
         test_run::TestRunReference,
     },
     requirements::ReqId,
@@ -25,25 +26,33 @@ pub struct ReviewReportSchema {
     /// [req("review.id")]
     pub name: String,
     /// The UTC date and time the review was started.
+    ///
+    /// **Note:** The date must be given adhering to the Temporal ISO 8601 grammar.
+    /// See: https://tc39.es/proposal-temporal/#sec-temporal-iso8601grammar
+    ///
     /// [req("review.id")]
-    #[serde(with = "time::serde::iso8601")]
     #[schemars(with = "String")]
-    pub utc_date: time::OffsetDateTime,
+    pub utc_date: ZonedDateTime,
     pub state: ReviewState,
     /// The authors that were part of the review.
     /// [req("review.authors")]
     pub authors: Vec<String>,
     /// Optional description of the review.
     /// [req("review.description")]
-    pub description: Option<String>,
+    pub description: Option<FormattableContent>,
     /// Optional origin of the review.
     /// [req("review.origin")]
     pub origin: Option<Origin>,
-    pub base_origin: Option<Origin>,
+    pub schema_origin: Option<Origin>,
+    /// Origins of the collect configs that collected the schema of this review.
+    pub config_origins: Option<Vec<Origin>>,
     /// Optional properties related to this review.
     pub properties: Option<Properties>,
+    pub schema_properties: Option<Properties>,
+    /// Properties of the collect configs that collected the schema of this review.
+    pub config_properties: Option<Vec<Properties>>,
     /// Optional revisions for the review.
-    pub revisions: Option<Vec<Revision>>,
+    pub revisions: Option<Vec<ResolvedRevision>>,
     /// List of requirements that are verified in this review.
     /// [req("review.verify_req")]
     pub requirements: Option<Vec<VerifiedRequirement>>,
@@ -59,7 +68,7 @@ pub struct ReviewReportSchema {
 #[serde(rename_all = "snake_case")]
 pub struct VerifiedRequirement {
     pub req: RequirementReference,
-    pub comment: String,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -80,7 +89,7 @@ pub struct IgnoredEntries {
 #[serde(rename_all = "snake_case")]
 pub struct IgnoredManualRequirementVerification {
     pub id: ReqId,
-    pub comment: String,
+    pub rationale: String,
 }
 
 #[derive(
@@ -89,12 +98,9 @@ pub struct IgnoredManualRequirementVerification {
 #[serde(rename_all = "snake_case")]
 pub struct IgnoredTestCaseStateOverride {
     pub test_run_name: String,
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub test_run_date: OffsetDateTime,
     pub test_case_name: String,
     pub state: TestCaseState,
-    pub comment: String,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -103,15 +109,12 @@ pub struct IgnoredTestCaseStateOverride {
 #[serde(rename_all = "snake_case")]
 pub struct IgnoredTestCaseLineCoverageOverride {
     pub test_run_name: String,
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub test_run_date: OffsetDateTime,
     pub test_case_name: String,
     #[schemars(with = "String")]
     pub cov_filepath: RelativePathBuf,
     pub cov_line: Line,
-    pub hits: Option<i64>,
-    pub comment: String,
+    pub covered: Option<bool>,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -120,14 +123,11 @@ pub struct IgnoredTestCaseLineCoverageOverride {
 #[serde(rename_all = "snake_case")]
 pub struct IgnoredTestRunLineCoverageOverride {
     pub test_run_name: String,
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub test_run_date: OffsetDateTime,
     #[schemars(with = "String")]
     pub cov_filepath: RelativePathBuf,
     pub cov_line: Line,
-    pub hits: Option<i64>,
-    pub comment: String,
+    pub covered: Option<bool>,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -137,9 +137,6 @@ pub struct IgnoredTestRunLineCoverageOverride {
 pub struct ReviewReference {
     pub product_id: ProductId,
     pub name: String,
-    #[serde(with = "time::serde::iso8601")]
-    #[schemars(with = "String")]
-    pub utc_date: time::OffsetDateTime,
     pub state: ReviewState,
 }
 
@@ -159,11 +156,7 @@ impl ReviewReference {
         };
 
         let limit_name = crate::encoding::limit_str_len(&self.name);
-        let encoded_ref = format!(
-            "{}_{}",
-            super::encode_utc_date(&self.utc_date),
-            crate::encoding::encode(&limit_name, target)
-        );
+        let encoded_ref = crate::encoding::encode(&limit_name, target);
 
         product_path.join(REVIEWS_FOLDER_NAME).join(encoded_ref)
     }
@@ -187,7 +180,7 @@ pub enum ReviewState {
 }
 
 impl ReviewState {
-    pub fn as_nr(&self) -> i32 {
+    pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
@@ -234,7 +227,7 @@ pub struct ResolvedOverrideTestCase {
 pub struct ResolvedOverrideTestCaseState {
     pub old: TestCaseState,
     pub new: TestCaseState,
-    pub comment: String,
+    pub rationale: FormattableContent,
 }
 
 #[derive(
@@ -251,7 +244,7 @@ pub struct ResolvedOverrideFileCoverage {
 )]
 pub struct ResolvedOverrideCoveredLineInfo {
     pub nr: Line,
-    pub old_hits: Option<i64>,
-    pub new_hits: Option<i64>,
-    pub comment: String,
+    pub original_hits: Option<i64>,
+    pub covered: Option<bool>,
+    pub rationale: FormattableContent,
 }

@@ -1,82 +1,107 @@
-{% extends "base-layout.html" %} {% block content %}
-<table>
-    <thead>
-        <tr>
-            <th>Requirement ID</th>
-            <th>State</th>
-            <th>Children</th>
-            <th>Covered-By</th>
-            <th>Reviewed-In</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for req in schema.requirements %}
-        <tr>
-            <td>
-                <a
-                    href="{{ path_to_root }}/{{ requirement_url_path(req) }}.html"
-                    >{{ req.id }}</a
-                >
-            </td>
-            <td class="state-{{ req.state }}">{{ req.state }}</td>
-            <td>
-                <ul>
-                    {% for child in req.children %}
-                    <li>
-                        <a
-                            href="{{ path_to_root }}/{{ requirement_url_path(child) }}.html"
-                            >{{ child.id }}</a
-                        ><span class="state-badge state-{{ child.state }}"
-                            >{{ child.state }}</span
-                        >{% if child.optional %}<span class="optional-badge"
-                            >optional</span
-                        >{% endif %}
-                    </li>
-                    {% endfor %}
-                </ul>
-            </td>
-            <td>
-                <ul>
-                    {% for test_run in req.covered_by.test_runs %}
-                    <li>
-                        Test Run:
-                        <a
-                            href="{{ path_to_root }}/{{ test_run_url_path(test_run) }}.html"
-                            >{{ test_run.name }}</a
-                        ><span class="state-badge state-{{ test_run.state }}"
-                            >{{ test_run.state }}</span
-                        >
-                    </li>
-                    {% endfor %} {% for test_case in req.covered_by.test_cases
-                    %}
-                    <li>
-                        Test Case:
-                        <a
-                            href="{{ path_to_root }}/{{ test_case_url_path(test_case) }}.html"
-                            >{{ test_case.test_case_name }}</a
-                        ><span class="state-badge state-{{ test_case.state }}"
-                            >{{ test_case.state }}</span
-                        >
-                    </li>
-                    {% endfor %}
-                </ul>
-            </td>
-            <td>
-                <ul>
-                    {% for review in req.reviewed_in %}
-                    <li>
-                        <a
-                            href="{{ path_to_root }}/{{ review_url_path(review) }}.html"
-                            >{{ review.name }}</a
-                        ><span class="state-badge state-{{ review.state }}"
-                            >{{ review.state }}</span
-                        >
-                    </li>
-                    {% endfor %}
-                </ul>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+{% extends "base-layout.html" %}
+
+{% from "base-style.html" import req_link, review_link, test_ref_link %}
+
+{% block title %}Evidence Matrix{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <h1>Evidence Matrix</h1>
+    <p class="muted">
+        Requirements of product {{ schema.product.id }} and their evidence.
+    </p>
+</header>
+
+<section class="section">
+    <div class="table-wrap">
+        <table class="data evidence">
+            <thead>
+                <tr>
+                    <th class="col-req">Requirement</th>
+                    <th class="col-title">Title</th>
+                    <th class="col-children">Children</th>
+                    <th class="col-parents">Parents</th>
+                    <th class="col-covered">Covered By</th>
+                    <th class="col-reviewed">Reviewed In</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in schema.requirements %}
+                <tr>
+                    <td>
+                        {{ req_link(req.req_ref, path_to_root, schema.product.id) }}
+                    </td>
+                    <td>
+                        {{
+                            req.title.content
+                                if req.title.content is defined
+                                else req.title
+                        }}
+                    </td>
+                    <td>
+                        {% if req.children %}
+                        <ul class="inline-list">
+                            {% for child in req.children %}
+                            <li>{{ req_link(child, path_to_root, schema.product.id) }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if req.parents %}
+                        <ul class="inline-list">
+                            {% for parent in req.parents %}
+                            <li>{{ req_link(parent, path_to_root, schema.product.id) }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if req.covered_by %}
+                        <ul class="inline-list">
+                            {% for cov in req.covered_by %}
+                            <li>
+                                {{ test_ref_link(cov.test, path_to_root) }}
+                                {% if cov.directly_verified %}
+                                <span
+                                    class="badge badge-direct"
+                                    title="The requirement is directly linked to this test, instead of indirectly via traces and code coverage."
+                                    >directly verified</span
+                                >
+                                {% endif %}
+                                {% if cov.missing_satisfy_trace %}
+                                <span
+                                    class="badge badge-warning"
+                                    title="This test covered a 'verify' trace of the requirement, but no 'satisfy' trace, even though at least one exists. The test therefore does not fulfill the conditions to verify the requirement. A failed state still applies though."
+                                    >missing satisfy trace</span
+                                >
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if req.reviewed_in %}
+                        <ul class="inline-list">
+                            {% for rr in req.reviewed_in %}
+                            <li>{{ review_link(rr.review, path_to_root) }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

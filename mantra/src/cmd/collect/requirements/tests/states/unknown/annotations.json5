@@ -1,0 +1,41 @@
+{
+    files: [{
+        filepath: "test.rs",
+        file_hash: "<place hash here>",
+        annotations: {
+            traces: [{
+                ids: ["req-satisfy-verify", "req-mult-satisfy"],
+                line: 10,
+                kind: "satisfies",
+            },{
+                ids: ["req-verify"],
+                line: 20,
+                kind: "verifies",
+            },{
+                ids: ["req-satisfy", "req-satisfy-verify", "req-mult-satisfy"],
+                line: 110,
+                kind: "satisfies",
+            },{
+                ids: ["req-satisfy-verify"],
+                line: 120,
+                kind: "verifies",
+            },{
+                ids: ["req-zero-hits-case"],
+                line: 210,
+                kind: "satisfies",
+            },{
+                ids: ["req-zero-hits-case"],
+                line: 220,
+                kind: "verifies",
+            },{
+                ids: ["req-zero-hits-run"],
+                line: 310,
+                kind: "satisfies",
+            },{
+                ids: ["req-zero-hits-run"],
+                line: 320,
+                kind: "verifies",
+            }]
+        }
+    }]
+}

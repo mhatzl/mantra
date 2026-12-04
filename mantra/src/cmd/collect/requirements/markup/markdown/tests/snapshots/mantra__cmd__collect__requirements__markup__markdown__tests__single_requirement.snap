@@ -2,21 +2,24 @@
 source: mantra/src/cmd/collect/requirements/markup/markdown/tests/mod.rs
 ---
 RequirementSchema(
-  schema_version: "0.9.0",
+  schema_version: "0.10.0",
   product_id: Some("product-id"),
   requirements: [
     Requirement(
       id: "req-id",
       parents: None,
+      children: None,
       title: "Requirement Title",
-      description: Some("Requirement description.\n## Additional section\nThis is also part of the description, because it is no sub-requirement definition.\n"),
+      kind: None,
+      description: Some("Requirement description.\n\n## Additional section\n\nThis is also part of the description, because it is no sub-requirement definition."),
       origin: {
         "line": 1,
       },
-      manual_verification: false,
-      deprecated: false,
-      exclude: false,
-      optional: false,
+      manual_verification: None,
+      deprecated: None,
+      exclude: None,
+      optional: None,
+      draft: None,
       replaces: None,
       properties: None,
     ),
@@ -25,4 +28,8 @@ RequirementSchema(
   origin: Some({
     "file": "single_requirement.md",
   }),
+  media_type: Some([
+    "text/markdown",
+    "text/x-markdown",
+  ]),
 )

@@ -1,42 +1,42 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ReportNavigationSchema",
   "type": "object",
-  "required": [
-    "products",
-    "root_sources"
-  ],
   "properties": {
     "products": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/ProductNavigation"
+        "$ref": "#/$defs/ProductNavigation"
       }
     },
     "root_sources": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/SourceNavigation"
+        "$ref": "#/$defs/SourceNavigation"
       }
     },
     "schema_version": {
-      "description": "The schema version. [req(\"exchange.versioned\")]",
+      "description": "The schema version.\n[req(\"exchange.versioned\")]",
       "type": [
         "string",
         "null"
       ]
     }
   },
-  "definitions": {
+  "required": [
+    "products",
+    "root_sources"
+  ],
+  "$defs": {
+    "ProductId": {
+      "description": "Type for a product ID.\n\nTODO: map to requirement",
+      "type": "string"
+    },
     "ProductMetadata": {
       "type": "object",
-      "required": [
-        "id",
-        "name"
-      ],
       "properties": {
         "base": {
-          "description": "Optional baseline of the product. e.g. git branch or commit hash\n\nTODO: map to requirement",
+          "description": "Optional baseline of the product.\ne.g. git branch or commit hash\n\nTODO: map to requirement",
           "type": [
             "string",
             "null"
@@ -51,7 +51,7 @@
         },
         "id": {
           "description": "The product ID.\n\nTODO: map to requirement",
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "license": {
           "description": "Optional license of the product.\n\nTODO: map to requirement",
@@ -78,96 +78,115 @@
             "null"
           ]
         }
-      }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
     },
     "ProductNavigation": {
       "type": "object",
-      "required": [
-        "product",
-        "reviews",
-        "root_requirements",
-        "root_test_runs"
-      ],
       "properties": {
         "product": {
-          "$ref": "#/definitions/ProductMetadata"
+          "$ref": "#/$defs/ProductMetadata"
         },
         "reviews": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/ReviewReference"
+            "$ref": "#/$defs/ReviewReference"
           }
         },
         "root_requirements": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RequirementReference"
+            "$ref": "#/$defs/RequirementReference"
           }
         },
         "root_test_runs": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/TestRunReference"
+            "$ref": "#/$defs/TestRunReference"
           }
         }
-      }
+      },
+      "required": [
+        "product",
+        "root_requirements",
+        "root_test_runs",
+        "reviews"
+      ]
+    },
+    "ReqId": {
+      "description": "Type for a requirement ID.\n[req(\"req.id\")]",
+      "type": "string"
     },
     "RequirementReference": {
       "type": "object",
-      "required": [
-        "id",
-        "optional",
-        "product_id",
-        "state"
-      ],
       "properties": {
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/ReqId"
+        },
+        "manual": {
+          "type": "boolean"
         },
         "optional": {
           "type": "boolean"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/RequirementState"
+          "$ref": "#/$defs/RequirementState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "id",
+        "state",
+        "optional",
+        "manual"
+      ]
     },
     "RequirementState": {
-      "type": "string",
-      "enum": [
-        "failed",
-        "verified",
-        "skipped",
-        "unverified",
-        "deprecated",
-        "excluded"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "failed",
+            "verified",
+            "satisfied",
+            "skipped",
+            "deprecated",
+            "excluded",
+            "unknown",
+            "draft"
+          ]
+        },
+        {
+          "description": "Requirement may be directly or indirectly verified by children,\nbut not all verified conditions have been fulfilled.",
+          "type": "string",
+          "const": "partially_verified"
+        }
       ]
     },
     "ReviewReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/ReviewState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/ReviewState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "ReviewState": {
       "type": "string",
@@ -178,9 +197,6 @@
     },
     "SourceNavigation": {
       "type": "object",
-      "required": [
-        "source"
-      ],
       "properties": {
         "files": {
           "type": [
@@ -188,7 +204,7 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/SourceReference"
+            "$ref": "#/$defs/SourceReference"
           }
         },
         "folder": {
@@ -197,47 +213,46 @@
             "null"
           ],
           "items": {
-            "$ref": "#/definitions/SourceNavigation"
+            "$ref": "#/$defs/SourceNavigation"
           }
         },
         "source": {
-          "$ref": "#/definitions/SourceReference"
+          "$ref": "#/$defs/SourceReference"
         }
-      }
+      },
+      "required": [
+        "source"
+      ]
     },
     "SourceReference": {
       "type": "object",
-      "required": [
-        "path"
-      ],
       "properties": {
         "path": {
           "type": "string"
         }
-      }
+      },
+      "required": [
+        "path"
+      ]
     },
     "TestRunReference": {
       "type": "object",
-      "required": [
-        "name",
-        "product_id",
-        "state",
-        "utc_date"
-      ],
       "properties": {
         "name": {
           "type": "string"
         },
         "product_id": {
-          "type": "string"
+          "$ref": "#/$defs/ProductId"
         },
         "state": {
-          "$ref": "#/definitions/TestState"
-        },
-        "utc_date": {
-          "type": "string"
+          "$ref": "#/$defs/TestState"
         }
-      }
+      },
+      "required": [
+        "product_id",
+        "name",
+        "state"
+      ]
     },
     "TestState": {
       "description": "Possible states a test run or test case may be in.",
@@ -245,37 +260,27 @@
         {
           "description": "Test failed.",
           "type": "string",
-          "enum": [
-            "failed"
-          ]
+          "const": "failed"
         },
         {
           "description": "Test passed successfully.",
           "type": "string",
-          "enum": [
-            "passed"
-          ]
+          "const": "passed"
         },
         {
           "description": "Test was skipped in the related test run.",
           "type": "string",
-          "enum": [
-            "skipped"
-          ]
+          "const": "skipped"
         },
         {
-          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution, and is treated as *failed* state. [req(\"testcov.test_case.state.unknown\")]",
+          "description": "Test is in an unknown state.\n\nThis likely indicates that a test case did not finish execution,\nand is treated as *failed* state.\n[req(\"testcov.test_case.state.unknown\")]",
           "type": "string",
-          "enum": [
-            "unknown"
-          ]
+          "const": "unknown"
         },
         {
           "description": "Test is obsolete.\n\nObsolete tests must not be considered for coverage analysis.",
           "type": "string",
-          "enum": [
-            "obsolete"
-          ]
+          "const": "obsolete"
         }
       ]
     }

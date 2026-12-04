@@ -1,20 +1,22 @@
 use anyhow::Context;
 use mantra_lang_tracing::collect::collector::AnnotationCollector;
 use mantra_schema::{
+    FmtHash,
     annotations::{AnnotationSchema, FileAnnotations},
-    path::RelativePath,
+    media_type::MediaType,
     product::ProductId,
 };
 
 use crate::cmd::collect::{
     cfg::{AnnotationSourceVariant, CollectAnnotationsConfig},
     collector::{CollectableFile, SingleFileCollectable},
+    products::collection::ProductCollection,
     walker,
 };
 
 pub mod db;
 
-impl<'db> SingleFileCollectable<'db, AnnotationSchema> for CollectAnnotationsConfig {
+impl<'db, 'c> SingleFileCollectable<'db, 'c, AnnotationSchema> for CollectAnnotationsConfig {
     fn path(&self) -> &mantra_schema::path::RelativePath {
         &self.path
     }
@@ -55,24 +57,19 @@ impl<'db> SingleFileCollectable<'db, AnnotationSchema> for CollectAnnotationsCon
     }
 
     async fn update_db(
-        collection: &mut super::Collection<'db>,
-        filepath: &RelativePath,
-        schema: AnnotationSchema,
+        collection: &mut ProductCollection<'db, 'c>,
+        schema: &AnnotationSchema,
+        schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
         collection
-            .update_per_annotation_schema(filepath, schema)
+            .collect_per_annotation_schema(schema, schema_hash)
             .await
-            .with_context(|| {
-                format!(
-                    "Failed updating annotations collected from file '{}'",
-                    filepath
-                )
-            })
+            .context("Collect annotations from schema")
     }
 }
 
 fn collect_from_content(
-    product_id: &ProductId,
+    _product_id: &ProductId,
     file: &CollectableFile,
 ) -> Result<Option<AnnotationSchema>, anyhow::Error> {
     if file.extension() == Some("rs") {
@@ -81,6 +78,8 @@ fn collect_from_content(
                 .context("Failed to collect annotations from Rust content")?;
         Ok(Some(AnnotationSchema {
             schema_version: None,
+            // Annotation detection is currently product ID independent,
+            // so we set `None` here to get the same schema hash in case file is collected multiple times by different products.
             product_id: None,
             files: vec![FileAnnotations {
                 filepath: file.filepath.clone(),
@@ -90,6 +89,7 @@ fn collect_from_content(
             }],
             trace_properties: None,
             origin: None,
+            media_type: Some(MediaType::from_ext("md")), // Rust comments allow Markdown, so we take it as media type
         }))
     } else {
         log::error!(

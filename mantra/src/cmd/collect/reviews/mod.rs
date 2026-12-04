@@ -1,16 +1,17 @@
 use anyhow::Context;
 use ignore::types::TypesBuilder;
-use mantra_schema::{path::RelativePath, product::ProductId, reviews::ReviewSchema};
+use mantra_schema::{FmtHash, product::ProductId, reviews::ReviewSchema};
 
 use crate::cmd::collect::{
     cfg::{CollectReviewsConfig, ReviewSourceVariant},
     collector::{CollectableFile, SingleFileCollectable},
+    products::collection::ProductCollection,
     walker,
 };
 
 pub mod db;
 
-impl<'db> SingleFileCollectable<'db, ReviewSchema> for CollectReviewsConfig {
+impl<'db, 'c> SingleFileCollectable<'db, 'c, ReviewSchema> for CollectReviewsConfig {
     fn path(&self) -> &mantra_schema::path::RelativePath {
         &self.path
     }
@@ -56,13 +57,13 @@ impl<'db> SingleFileCollectable<'db, ReviewSchema> for CollectReviewsConfig {
     }
 
     async fn update_db(
-        collection: &mut super::Collection<'db>,
-        filepath: &RelativePath,
-        schema: ReviewSchema,
+        collection: &mut ProductCollection<'db, 'c>,
+        schema: &ReviewSchema,
+        schema_hash: &FmtHash,
     ) -> Result<(), anyhow::Error> {
         collection
-            .update_per_review_schema(filepath, schema)
+            .update_per_review_schema(schema, schema_hash)
             .await
-            .with_context(|| format!("Failed updating reviews collected from file '{}'", filepath))
+            .context("Inserting collected review schema")
     }
 }
