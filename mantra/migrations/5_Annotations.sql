@@ -55,7 +55,7 @@ begin
     );
 end;
 
-create table SchemaTraceProperties (
+create table SchemaAnchorProperties (
     schema_hash text not null references Schemas (content_hash) on delete cascade,
     property_key text not null,
     value_hash text not null references GeneralJson (hash) on delete restrict,
@@ -74,7 +74,7 @@ create table AnnotationCollectConfigs (
     foreign key (product_id, cfg_entry) references CollectConfigs (product_id, entry_number) on delete restrict
 );
 
-create table ConfigTraceProperties (
+create table ConfigAnchorProperties (
     latest_collection integer not null references Collections (id) on delete cascade,
     product_id text not null,
     cfg_entry integer not null,
@@ -84,35 +84,71 @@ create table ConfigTraceProperties (
     foreign key (product_id, cfg_entry) references CollectConfigs (product_id, entry_number) on delete restrict
 );
 
+create table ContentSpans (
+    -- Used to detect duplicate span entries in one collection for the same start position.
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Hash of the file content.
+    file_hash text not null references FileHashes (hash) on delete cascade,
+    -- Start line of the content span in the file.
+    start_line integer not null,
+    -- Start column of the content span in the file.
+    start_column integer not null,
+    -- Optional end line of the content span in the file.
+    --
+    -- **Note:** `null` means that this content span only spans one line.
+    end_line integer,
+    -- Optional end column of the content span in the file.
+    --
+    -- **Note:** `null` means that this content span goes till the end of the `end_line`.
+    end_column integer,
+    primary key (file_hash, start_line, start_column),
+    constraint line_start_le_end check (end_line is null or start_line <= end_line),
+    constraint column_start_le_end check (
+        end_column is null
+        or (end_line is not null and start_line != end_line)
+        or start_column <= end_column
+    )
+);
+
+create table Anchors (
+    latest_collection integer not null references Collections (id) on delete cascade,
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    related_region_start_line integer,
+    related_region_start_column integer,
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references ContentSpans (file_hash, start_line, start_column) on delete cascade,
+    foreign key (file_hash, related_region_start_line, related_region_start_column) references ContentSpans (file_hash, start_line, start_column)
+);
+
+create table AnchorProperties (
+    latest_collection integer not null references Collections (id) on delete cascade,
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    -- Custom property of the anchor. e.g. "critical"
+    property_key text not null,
+    value_hash text not null references GeneralJson (hash) on delete restrict,
+    primary key (file_hash, start_line, start_column, property_key),
+    foreign key (file_hash, start_line, start_column) references Anchors (file_hash, start_line, start_column) on delete cascade
+);
+
 -- Table to store all traces.
 -- [req("trace.origin", "changes.track")]
 create table Traces (
     -- Used to detect duplicate trace entries in one collection for the same line
     latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null references FileHashes (hash) on delete cascade,
-    -- Line the trace was detected at in the file.
-    line integer not null,
+    file_hash text not null,
+    -- Start line the trace was detected at in the file.
+    start_line integer not null,
+    -- Start column the trace was detected at in the file.
+    start_column integer not null,
     -- Trace kind (0 = clarifies, 1 = satisfies, 2 = verifies, 3 = links).
     -- [req("trace.kind")]
     kind integer not null,
-    primary key (file_hash, line)
-);
-
--- Table to store custom properties of traces.
--- [req("trace.properties")]
-create table TraceProperties (
-    -- Used to detect duplicate property keys in one collection for the same trace
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null,
-    -- Line the trace was detected at.
-    line integer not null,
-    -- Custom property of the trace. e.g. "critical"
-    property_key text not null,
-    value_hash text not null references GeneralJson (hash) on delete restrict,
-    primary key (file_hash, line, property_key),
-    foreign key (file_hash, line) references Traces (file_hash, line) on delete cascade
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Anchors (file_hash, start_line, start_column) on delete cascade
 );
 
 -- Table to store requirement IDs linked to traces that were detected in the content mapping to the file hash.
@@ -127,10 +163,10 @@ create table DetectedReqTraces (
     req_id text not null,
     -- Hash of the file content.
     file_hash text not null,
-    -- Line the trace was detected at.
-    line integer not null,
-    primary key (req_id, file_hash, line),
-    foreign key (file_hash, line) references Traces (file_hash, line) on delete cascade
+    start_line integer not null,
+    start_column integer not null,
+    primary key (req_id, file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Traces (file_hash, start_line, start_column) on delete cascade
 );
 
 -- Table to store requirements traced by explicitly specifying the product ID.
@@ -148,175 +184,114 @@ create table DetectedProductReqTraces (
     req_id text not null,
     -- Hash of the file content.
     file_hash text not null,
-    -- Line the trace was detected at.
-    line integer not null,
-    primary key (product_id, req_id, file_hash, line),
-    foreign key (file_hash, line) references Traces (file_hash, line) on delete cascade
+    start_line integer not null,
+    start_column integer not null,
+    primary key (product_id, req_id, file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Traces (file_hash, start_line, start_column) on delete cascade
 );
 
--- Table to store language elements such as functions, tests, structs, enums, classes, ...
---
--- Note: Elements are uniquely identifiable by filepath and line number.
--- Due to feature flags or language semantics, idents may be declared multiple times, and are therefore not unique.
--- [req("trace.element")]
-create table Elements (
-    -- Used to detect duplicate entries in one collection for the same element
+create table Regions (
+    -- Used to detect duplicate entries in one collection for the same region
     latest_collection integer not null references Collections (id) on delete cascade,
-    -- Name of the element.
-    --
-    -- **Note:** The fully qualified identifier is stored in ElementIdents.
-    name text not null,
     -- Hash of the file content.
-    file_hash text not null references FileHashes (hash) on delete cascade,
-    -- Line the element is defined at.
-    definition_line integer not null,
-    -- Line the element span starts.
-    -- [req("trace.element.span")]
+    file_hash text not null,
     start_line integer not null,
-    -- Line the element span ends.
-    -- [req("trace.element.span")]
-    end_line integer not null,
-    -- Type of the element.
-    -- [req("trace.element.kind")]
-    kind integer not null,
-    -- Optional hash of the content of the element.
+    start_column integer not null,
+    -- Optional hash of the content of the region.
     --
     -- **Note:** Not stored in GeneralTexts, because the file content itself is,
-    -- and this is primarily to identify moved elements.
+    -- and this is primarily to identify moved regions.
     content_hash text,
-    primary key (file_hash, definition_line),
-    constraint start_le_end check (start_line <= end_line),
-    constraint def_in_span check (start_line <= definition_line and definition_line <= end_line)
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references ContentSpans (file_hash, start_line, start_column) on delete cascade
 );
 
-create table ElementIdents (
+-- Table to store items (named regions).
+create table Items (
+    -- Used to detect duplicate entries in one collection for the same item
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Hash of the file content.
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    -- Name of the item.
+    --
+    -- **Note:** The fully qualified identifier is stored in ItemIdents.
+    name text not null,
+    -- The kind of the item such as functions, tests, structs, enums, classes, ...
+    kind integer not null,
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Regions (file_hash, start_line, start_column) on delete cascade
+);
+
+create table ItemIdents (
     latest_collection integer not null references Collections (id) on delete cascade,
     product_id text not null,
+    -- The product configuration the ident is valid in
+    config_hash text not null references GeneralJson (hash) on delete restrict,
     -- File the element is defined in.
     filepath text not null,
     -- Hash of the file content.
     file_hash text not null,
-    -- Line the element is defined at.
-    definition_line integer not null,
+    start_line integer not null,
+    start_column integer not null,
     ident text not null,
-    -- Source for the ident name
-    -- e.g. directly in schema or language server index format
-    source_hash text not null references GeneralJson (hash) on delete restrict,
-    primary key (product_id, filepath, definition_line, source_hash),
+    primary key (product_id, filepath, start_line, start_column, config_hash),
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, definition_line) references Elements (file_hash, definition_line) on delete cascade
+    foreign key (file_hash, start_line, start_column) references Items (file_hash, start_line, start_column) on delete cascade
 );
 
--- Table to store language code blocks that are linked to traces.
--- [req("trace.code_block")]
-create table TracedCodeBlocks (
-    -- Used to detect duplicate code block entries in one collection
+create table UnnamedRegions (
     latest_collection integer not null references Collections (id) on delete cascade,
     -- Hash of the file content.
     file_hash text not null,
-    -- Line the trace related to the code block is set.
-    traced_line integer not null,
-    -- Line the code block span starts.
-    -- [req("trace.code_block.span")]
     start_line integer not null,
-    -- Line the code block span ends.
-    -- [req("trace.code_block.span")]
-    end_line integer not null,
-    -- The code block kind. other=0, if=1, else-if=2, else=3, loop=4, while=5, for=6, match/case=7,
+    start_column integer not null,
+    -- The kind of the unnamed region such as selections, loops, anonymous blocks, ...
     kind integer not null,
-    -- Optional hash of the code block.
-    --
-    -- **Note:** Not stored in GeneralTexts, because the file content itself is,
-    -- and this is primarily to identify moved code blocks.
-    content_hash text,
-    primary key (file_hash, traced_line),
-    foreign key (file_hash, traced_line) references Traces (file_hash, line) on delete cascade,
-    constraint start_le_trace_le_end check (start_line <= traced_line and traced_line <= end_line)
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Regions (file_hash, start_line, start_column) on delete cascade
 );
 
--- Table to store direct links between elements and traces.
+-- Table to store coverage exclusions.
+-- Regions mapped to such exclusion anchors must be excluded from coverage analysis.
+create table CoverageExclusions (
+    -- Used to detect duplicate entries in one collection
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Hash of the file content.
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    -- Hash of the rationale explaining why the related region must be excluded from code coverage analysis.
+    rationale_hash text not null references GeneralTexts (hash) on delete restrict,
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Anchors (file_hash, start_line, start_column) on delete cascade
+);
+
+-- Table to store relations between anchors and regions.
 --
 -- ```rust
--- #[derive(Debug)]         ... <- element start line
--- #[req("trace.element")]  ... <- traced line
--- fn foo() {               ... <- definition line
+-- #[derive(Debug)]         ... <- item start
+-- #[req("trace.element")]  ... <- anchor is the req-macro, mapping the trace to the item region
+-- fn foo() {               ...
 --   //...
--- }                        ... <- end line
+-- }                        ... <- item end
 -- ```
---
--- [req("trace.element")]
-create table DirectTracedElements (
-    -- Used to detect duplicate traced element entries in one collection
+create table AnchorRelatedRegions (
     latest_collection integer not null references Collections (id) on delete cascade,
     -- Hash of the file content.
     file_hash text not null,
-    -- Line the trace related to the element was detected at.
-    traced_line integer not null,
-    -- Line the element is defined at.
-    element_definition_line integer not null,
+    anchor_start_line integer not null,
+    anchor_start_column integer not null,
+    region_start_line integer not null,
+    region_start_column integer not null,
     primary key (
         file_hash,
-        traced_line,
-        element_definition_line
+        anchor_start_line,
+        anchor_start_column,
+        region_start_line,
+        region_start_column
     ),
-    foreign key (file_hash, element_definition_line) references Elements (file_hash, definition_line) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces (file_hash, line) on delete cascade
+    foreign key (file_hash, anchor_start_line, anchor_start_column) references Anchors (file_hash, start_line, start_column) on delete cascade,
+    foreign key (file_hash, region_start_line, region_start_column) references Regions (file_hash, start_line, start_column) on delete cascade
 );
-
--- Table to store line spans that must be excluded from code coverage analysis.
---
--- TODO: add req trace
-create table CoverageBlockExcludes (
-    -- Used to detect duplicate entries in one collection
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null references FileHashes (hash) on delete cascade,
-    -- First line that must be excluded from code coverage analysis until the `end_line`.
-    start_line integer not null,
-    -- Last line that must be excluded (inclusive) from code coverage analysis.
-    end_line integer not null,
-    -- Hash of the rationale explaining why the spanned lines must be excluded from code coverage calculations.
-    rationale_hash text not null references GeneralTexts (hash) on delete restrict,
-    primary key (file_hash, start_line),
-    constraint start_le_end check (start_line <= end_line)
-);
-
--- Table to store lines that must be excluded from code coverage analysis.
---
--- TODO: add req trace
-create table CoverageLineExcludes (
-    -- Used to detect duplicate entries in one collection
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null references FileHashes (hash) on delete cascade,
-    -- Line that must be excluded from code coverage analysis.
-    line integer not null,
-    -- Hash of the rationale explaining why the line must be excluded from code coverage analysis.
-    rationale_hash text not null references GeneralTexts (hash) on delete restrict,
-    primary key (file_hash, line)
-);
-
-create view ExcludedLineRanges as
-select
-    pf.latest_collection,
-    pf.product_id,
-    pf.filepath,
-    pf.file_hash,
-    cbe.start_line,
-    cbe.end_line
-from CoverageBlockExcludes cbe, ProductRelatedFiles pf
-where cbe.latest_collection = pf.latest_collection
-and cbe.file_hash = pf.file_hash
-
-union
-
-select
-    pf.latest_collection,
-    pf.product_id,
-    pf.filepath,
-    pf.file_hash,
-    cle.line as start_line,
-    cle.line as end_line
-from CoverageLineExcludes cle, ProductRelatedFiles pf
-where cle.latest_collection = pf.latest_collection
-and cle.file_hash = pf.file_hash;

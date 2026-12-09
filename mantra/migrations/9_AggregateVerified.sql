@@ -4,20 +4,22 @@ create table TracesCoveredByFailedTests (
     product_id text not null,
     filepath text not null,
     file_hash text not null,
-    traced_line integer not null,
-    primary key (product_id, filepath, traced_line),
+    trace_start_line integer not null,
+    trace_start_column integer not null,
+    primary key (product_id, filepath, trace_start_line, trace_start_column),
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 create table TracesCoveredBySkippedTests (
     product_id text not null,
     filepath text not null,
     file_hash text not null,
-    traced_line integer not null,
-    primary key (product_id, filepath, traced_line),
+    trace_start_line integer not null,
+    trace_start_column integer not null,
+    primary key (product_id, filepath, trace_start_line, trace_start_column),
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 -- Contains traces that are covered by at least one test with "unknown" state
@@ -25,10 +27,11 @@ create table TracesCoveredByUnknownTests (
     product_id text not null,
     filepath text not null,
     file_hash text not null,
-    traced_line integer not null,
-    primary key (product_id, filepath, traced_line),
+    trace_start_line integer not null,
+    trace_start_column integer not null,
+    primary key (product_id, filepath, trace_start_line, trace_start_column),
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 -- Contains traces that are covered by at least one passed test
@@ -36,30 +39,33 @@ create table TracesCoveredByPassedTests (
     product_id text not null,
     filepath text not null,
     file_hash text not null,
-    traced_line integer not null,
-    primary key (product_id, filepath, traced_line),
+    trace_start_line integer not null,
+    trace_start_column integer not null,
+    primary key (product_id, filepath, trace_start_line, trace_start_column),
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 create table RequirementsWithSatisfyTraces (
     product_id text not null,
     req_id text not null,
     file_hash text not null,
-    trace_line text not null,
-    primary key (product_id, req_id, file_hash, trace_line),
+    trace_start_line integer not null,
+    trace_start_column integer not null,
+    primary key (product_id, req_id, file_hash, trace_start_line, trace_start_column),
     foreign key (product_id, req_id) references Requirements(product_id, id) on delete cascade,
-    foreign key (file_hash, trace_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 create table RequirementsWithVerifyTraces (
     product_id text not null,
     req_id text not null,
     file_hash text not null,
-    trace_line text not null,
-    primary key (product_id, req_id, file_hash, trace_line),
+    trace_start_line integer not null,
+    trace_start_column integer not null,
+    primary key (product_id, req_id, file_hash, trace_start_line, trace_start_column),
     foreign key (product_id, req_id) references Requirements(product_id, id) on delete cascade,
-    foreign key (file_hash, trace_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 create view RequirementsWithSatisfyAndVerifyTraces as
@@ -84,17 +90,17 @@ select product_id, req_id
 from RequirementsWithSatisfyTraces;
 
 create view TracesCoveredByPassedAndNoFailedOrUnknownTests as
-select product_id, filepath, file_hash, traced_line
+select product_id, filepath, file_hash, trace_start_line, trace_start_column
 from TracesCoveredByPassedTests
 except
-select product_id, filepath, file_hash, traced_line
+select product_id, filepath, file_hash, trace_start_line, trace_start_column
 from (
-    select product_id, filepath, file_hash, traced_line
+    select product_id, filepath, file_hash, trace_start_line, trace_start_column
     from TracesCoveredByFailedTests
 
     union all
 
-    select product_id, filepath, file_hash, traced_line
+    select product_id, filepath, file_hash, trace_start_line, trace_start_column
     from TracesCoveredByUnknownTests
 );
 

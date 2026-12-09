@@ -9,9 +9,10 @@ create table DirectProductReqTraces (
     req_id text not null,
     filepath text not null,
     file_hash text not null,
-    line integer not null,
-    primary key (product_id, req_id, filepath, line),
-    foreign key (file_hash, line) references Traces (file_hash, line) on delete cascade,
+    start_line integer not null,
+    start_column integer not null,
+    primary key (product_id, req_id, filepath, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Traces (file_hash, start_line, start_column) on delete cascade,
     foreign key (product_id, req_id) references Requirements (product_id, id) on delete cascade,
     foreign key (product_id, filepath)
         references ProductRelatedHashedFiles (product_id, filepath) on delete cascade
@@ -150,24 +151,36 @@ create table DirectlySatisfiedRequirements (
     foreign key (product_id, req_id) references Requirements(product_id, id) on delete cascade
 );
 
--- Contains the line span affected by a trace.
--- e.g. Span of an element a trace is mapped to
-create table TraceSpans (
+-- Contains the regions affected by a trace.
+create table TracedRegions (
     file_hash text not null,
-    traced_line integer not null,
-    start_line integer not null,
-    end_line integer not null,
-    primary key (file_hash, traced_line, start_line),
-    foreign key (file_hash, traced_line) references Traces (file_hash, line) on delete cascade,
-    constraint start_le_end check (start_line <= traced_line and traced_line <= end_line)
+    anchor_start_line integer not null,
+    anchor_start_column integer not null,
+    anchor_end_line integer,
+    anchor_end_column integer,
+    region_start_line integer not null,
+    region_start_column integer not null,
+    region_end_line integer,
+    region_end_column integer,
+    primary key (file_hash, anchor_start_line, anchor_start_column, region_start_line, region_start_column),
+    foreign key (file_hash, anchor_start_line, anchor_start_column) references Traces (file_hash, start_line, start_column) on delete cascade,
+    foreign key (file_hash, region_start_line, region_start_column) references Regions (file_hash, start_line, start_column) on delete cascade
 );
 
--- Contains lines that must be excluded from coverage analysis.
--- Aggregate from block and line exclusion marker.
-create table ExcludedCoverageLines (
+-- Contains regions that must be excluded from coverage analysis.
+create table ExcludedCoverageRegions (
     file_hash text not null references FileHashes (hash) on delete restrict,
-    line integer not null,
-    primary key (file_hash, line)
+    anchor_start_line integer not null,
+    anchor_start_column integer not null,
+    anchor_end_line integer,
+    anchor_end_column integer,
+    region_start_line integer not null,
+    region_start_column integer not null,
+    region_end_line integer,
+    region_end_column integer,
+    primary key (file_hash, anchor_start_line, anchor_start_column, region_start_line, region_start_column),
+    foreign key (file_hash, anchor_start_line, anchor_start_column) references CoverageExclusions (file_hash, start_line, start_column) on delete cascade,
+    foreign key (file_hash, region_start_line, region_start_column) references Regions (file_hash, start_line, start_column) on delete cascade
 );
 
 create table CollectedFileHashes (
@@ -548,14 +561,15 @@ create table TraceCoveragePerTestRuns (
     test_run_name text not null,
     filepath text not null,
     file_hash text not null,
-    traced_line integer not null,
+    trace_start_line integer not null,
+    trace_start_column integer not null,
     cov_line integer not null,
     cov_state integer not null,
-    primary key (product_id, test_run_name, filepath, traced_line, cov_line),
+    primary key (product_id, test_run_name, filepath, trace_start_line, trace_start_column, cov_line),
     foreign key (product_id, test_run_name, filepath, cov_line)
         references TestRunLineCoverage(product_id, test_run_name, cov_filepath, cov_line) on delete cascade,
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 create view TracesCoveredByTestRuns as
@@ -564,7 +578,8 @@ select distinct
     test_run_name,
     filepath,
     file_hash,
-    traced_line
+    trace_start_line,
+    trace_start_column
 from TraceCoveragePerTestRuns
 where cov_state = 1;
 
@@ -574,14 +589,15 @@ create table TraceCoveragePerTestCases (
     test_case_name text not null,
     filepath text not null,
     file_hash text not null,
-    traced_line integer not null,
+    trace_start_line integer not null,
+    trace_start_column integer not null,
     cov_line integer not null,
     cov_state integer not null,
-    primary key (product_id, test_run_name, test_case_name, filepath, traced_line, cov_line),
+    primary key (product_id, test_run_name, test_case_name, filepath, trace_start_line, trace_start_column, cov_line),
     foreign key (product_id, test_run_name, test_case_name, filepath, cov_line)
         references TestCaseLineCoverage(product_id, test_run_name, test_case_name, cov_filepath, cov_line) on delete cascade,
     foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, traced_line) references Traces(file_hash, line) on delete cascade
+    foreign key (file_hash, trace_start_line, trace_start_column) references Traces(file_hash, start_line, start_column) on delete cascade
 );
 
 create view TracesCoveredByTestCases as
@@ -591,7 +607,8 @@ select distinct
     test_case_name,
     filepath,
     file_hash,
-    traced_line
+    trace_start_line,
+    trace_start_column
 from TraceCoveragePerTestCases
 where cov_state = 1;
 
@@ -600,7 +617,8 @@ select
     product_id,
     filepath,
     file_hash,
-    traced_line,
+    trace_start_line,
+    trace_start_column,
     cov_line
 from TraceCoveragePerTestCases
 where cov_state = 1
@@ -609,7 +627,8 @@ select
     product_id,
     filepath,
     file_hash,
-    traced_line,
+    trace_start_line,
+    trace_start_column,
     cov_line
 from TraceCoveragePerTestRuns
 where cov_state = 1;
@@ -620,7 +639,8 @@ select distinct
     product_id,
     filepath,
     file_hash,
-    traced_line
+    trace_start_line,
+    trace_start_column
 from TracedLineCoveredByTests;
 
 create table CoverableLinesPerFilepath (

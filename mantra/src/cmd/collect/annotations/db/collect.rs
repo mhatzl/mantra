@@ -1,10 +1,7 @@
 use anyhow::Context;
 use mantra_schema::{
     FmtHash,
-    annotations::{
-        AnchorRelatedCodeVariant, AnnotationSchema, CoverageExcludeKind, CoverageExclusion,
-        Element, ElementIdentSource, FileAnnotations, Trace,
-    },
+    annotations::{AnnotationSchema, CoverageExclusion, FileAnnotations, Trace},
 };
 
 use crate::cmd::collect::products::collection::ProductCollection;

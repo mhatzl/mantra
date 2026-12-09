@@ -189,16 +189,19 @@ fn add_fn_like_macro_trace(
 ) -> Result<(), anyhow::Error> {
     let ids = get_req_ids(macro_body, content_bytes, start_line, true)?;
     let fn_macro_span = node_to_content_span(fn_macro, start_line)?;
+    let macro_region_start = get_region_start_node(&mut fn_macro.walk());
+    let region_span = nodes_to_content_span(&macro_region_start, fn_macro, start_line)?;
+
     let anchor = Anchor {
         span: fn_macro_span,
-        related_region_span: Some(fn_macro_span),
+        related_region_span: Some(region_span),
         properties: None,
     };
 
     let node_hash = Some(FmtHash::new(fn_macro.utf8_text(content_bytes)?));
     let block = Region {
         kind: RegionKind::Unnamed(UnnamedRegionKind::MacroInvocation),
-        span: fn_macro_span,
+        span: region_span,
         content_hash: node_hash,
     };
 

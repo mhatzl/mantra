@@ -445,7 +445,7 @@ impl TryFrom<i64> for ItemKind {
 pub struct ItemIdentifier {
     /// Identifier name.
     pub value: String,
-    /// The hash of the source configuration resulting in this identifier for an item.
+    /// The hash of the product configuration resulting in this identifier for an item.
     /// eg. feature flags or target settings
-    pub source: FmtHash,
+    pub config: FmtHash,
 }
