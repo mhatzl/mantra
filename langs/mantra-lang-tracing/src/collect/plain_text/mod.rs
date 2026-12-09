@@ -28,7 +28,7 @@ impl PlainTextCollector {
         PlainTextCollector {
             annotations: Annotations {
                 traces: vec![],
-                elements: vec![],
+                regions: vec![],
                 coverage_exclusions: vec![],
             },
             start_line,
