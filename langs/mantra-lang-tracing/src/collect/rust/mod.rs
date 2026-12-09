@@ -1,16 +1,17 @@
-use std::{io::Cursor, str::FromStr};
+use std::str::FromStr;
 
 use anyhow::{anyhow, bail};
 use mantra_schema::{
-    FmtHash, Line, LineSpan,
+    Column, ContentPosition, ContentSpan, FmtHash, Line,
     annotations::{
-        Annotations, CodeBlock, Element, ElementKind, Trace, TraceKind, TraceRelatedCodeVariant,
+        Anchor, Annotations, Item, ItemKind, Region, RegionKind, Trace, TraceKind,
+        UnnamedRegionKind,
     },
     product::ProductId,
     requirements::{ReqId, RequirementPk},
 };
 use serde_json::Map;
-use tree_sitter::{Node, Parser, TreeCursor};
+use tree_sitter::{Node, Parser, Point, TreeCursor};
 
 use crate::{
     collect::collector::AnnotationCollector,
@@ -24,8 +25,11 @@ pub struct RustCodeCollector;
 
 impl AnnotationCollector for RustCodeCollector {
     fn collect_relative(content: &str, start_line: Line) -> Result<Annotations, anyhow::Error> {
-        let mut traces = Vec::new();
-        let mut elements = Vec::new();
+        let mut annotations = Annotations {
+            traces: Vec::new(),
+            regions: Vec::new(),
+            coverage_exclusions: Vec::new(),
+        };
 
         let content_bytes = content.as_bytes();
         let mut parser = Parser::new();
@@ -51,7 +55,7 @@ impl AnnotationCollector for RustCodeCollector {
             let node = cursor.node();
             let node_kind = node.kind();
 
-            if (node_kind == "attribute_item" || node_kind == "inner_attribute_item")
+            if node_kind == "attribute_item"
                 && let Some(attribute_node) = node.named_child(0)
             {
                 if let Some(name_node) = attribute_node.named_child(0) {
@@ -60,35 +64,35 @@ impl AnnotationCollector for RustCodeCollector {
                         && args_node.kind() == "token_tree"
                     {
                         let ids = get_req_ids(&args_node, content_bytes, start_line, false)?;
-                        let traced_line: Line =
-                            attribute_node.start_position().row.try_into().unwrap_or(-1)
-                                + start_line; // TODO: handle bad line
+                        let anchor_span = node_to_content_span(&node, start_line)?;
+                        let related_region_span =
+                            get_related_region_span(&mut cursor.clone(), start_line);
 
-                        let element_def_line =
-                            get_related_element_def_line(&mut cursor.clone(), start_line)?;
-
-                        traces.push(Trace {
-                            ids,
-                            line: traced_line,
-                            related_code: Some(TraceRelatedCodeVariant::ElementAtLine(
-                                element_def_line,
-                            )),
-                            kind: trace_kind,
+                        let anchor = Anchor {
+                            span: anchor_span,
+                            related_region_span,
                             properties: None,
+                        };
+
+                        annotations.traces.push(Trace {
+                            ids,
+                            kind: trace_kind,
+                            anchor,
                         });
                     } else if name_node.utf8_text(content_bytes) == Ok("cfg_attr")
                         && let Some(mut attr_traces) =
-                            parse_cfg_attr_for_traces(&attribute_node, content_bytes, start_line)
+                            parse_cfg_attr_for_traces(&attribute_node, content_bytes, start_line)?
                     {
-                        // patch in related element
-                        let element_def_line =
-                            get_related_element_def_line(&mut cursor.clone(), start_line)?;
+                        // Patch in the related region for all detected traces in a `cfg_attr` macro.
+                        // All traces have the same related region, because they are set in the same macro.
+                        // Patching it in afterwards prevents complex upwards node traversal in case of nested `cfg_attr` constellations.
+                        let related_region_span =
+                            get_related_region_span(&mut cursor.clone(), start_line);
                         for trace in &mut attr_traces {
-                            trace.related_code =
-                                Some(TraceRelatedCodeVariant::ElementAtLine(element_def_line));
+                            trace.anchor.related_region_span = related_region_span;
                         }
 
-                        traces.extend(attr_traces);
+                        annotations.traces.extend(attr_traces);
                     }
                 }
 
@@ -96,66 +100,55 @@ impl AnnotationCollector for RustCodeCollector {
             } else if node_kind == "macro_invocation"
                 && let Some(name_node) = node.named_child(0)
                 && let Some(trace_kind) = get_fn_macro_trace_kind(&name_node, content_bytes)
-                && let Some(args_node) = node.named_child(1)
-                && args_node.kind() == "token_tree"
+                && let Some(macro_body) = node.named_child(1)
+                && macro_body.kind() == "token_tree"
             {
-                let ids = get_req_ids(&args_node, content_bytes, start_line, true)?;
-                let traced_line: Line =
-                    node.start_position().row.try_into().unwrap_or(-1) + start_line;
-                let end = node.end_position().row.try_into().unwrap_or(-1) + start_line;
-                let node_hash = Some(FmtHash::new(node.utf8_text(content_bytes)?));
+                add_fn_like_macro_trace(
+                    &mut annotations,
+                    &node,
+                    &macro_body,
+                    trace_kind,
+                    content_bytes,
+                    start_line,
+                )?;
 
-                let inner_traces =
-                    nested_fn_like(&mut args_node.walk(), content_bytes, start_line)?;
-
-                traces.push(Trace {
-                    ids,
-                    line: traced_line,
-                    related_code: Some(TraceRelatedCodeVariant::CodeBlock(CodeBlock {
-                        kind: mantra_schema::annotations::CodeBlockKind::Other,
-                        content_hash: node_hash,
-                        span: LineSpan {
-                            start: traced_line,
-                            end,
-                        },
-                    })),
-                    kind: trace_kind,
-                    properties: None,
-                });
-
-                if !inner_traces.is_empty() {
-                    traces.extend(inner_traces);
-                }
+                travers_nested_fn_like(
+                    &mut annotations,
+                    &mut macro_body.walk(),
+                    content_bytes,
+                    start_line,
+                )?;
             } else if node_kind == "macro_invocation" {
                 // checks body of unknown fn-like
-                let inner_traces = nested_fn_like(&mut node.walk(), content_bytes, start_line)?;
+                travers_nested_fn_like(
+                    &mut annotations,
+                    &mut node.walk(),
+                    content_bytes,
+                    start_line,
+                )?;
+            } else if node_kind.ends_with("_item") {
+                // cursor points at the item node, so we are already at the base node
+                let item_start_node = get_region_start_node(&mut cursor.clone());
 
-                if !inner_traces.is_empty() {
-                    traces.extend(inner_traces);
-                }
-            } else if node_kind.ends_with("_item")
-                || node_kind == "extern_crate_declaration"
-                || node_kind == "use_declaration"
-            {
-                elements.push(get_element(&mut cursor.clone(), content_bytes, start_line)?);
+                annotations.regions.push(get_region(
+                    item_start_node,
+                    node,
+                    content_bytes,
+                    start_line,
+                )?);
             }
         }
 
-        Ok(Annotations {
-            traces,
-            elements,
-            coverage_excludes: vec![],
-        })
+        Ok(annotations)
     }
 }
 
-fn nested_fn_like(
+fn travers_nested_fn_like(
+    annotations: &mut Annotations,
     cursor: &mut TreeCursor,
     content_bytes: &[u8],
     start_line: Line,
-) -> Result<Vec<Trace>, anyhow::Error> {
-    let mut traces = Vec::new();
-
+) -> Result<(), anyhow::Error> {
     loop {
         let go_next_sibling_or_parent = !cursor.goto_first_child();
         if go_next_sibling_or_parent && goto_next_sibling_or_parent(cursor).is_none() {
@@ -172,39 +165,64 @@ fn nested_fn_like(
             && let Some(macro_body) = exclamation.next_sibling()
             && macro_body.kind() == "token_tree"
         {
-            let ids = get_req_ids(&macro_body, content_bytes, start_line, true)?;
-            let traced_line: Line = node.start_position().row.try_into().unwrap_or(-1) + start_line;
-            let end = macro_body.end_position().row.try_into().unwrap_or(-1) + start_line;
-            let node_hash = Some(FmtHash::new(node.utf8_text(content_bytes)?));
-
-            traces.push(Trace {
-                ids,
-                line: traced_line,
-                related_code: Some(TraceRelatedCodeVariant::CodeBlock(CodeBlock {
-                    kind: mantra_schema::annotations::CodeBlockKind::Other,
-                    content_hash: node_hash,
-                    span: LineSpan {
-                        start: traced_line,
-                        end,
-                    },
-                })),
-                kind: trace_kind,
-                properties: None,
-            });
+            add_fn_like_macro_trace(
+                annotations,
+                &node,
+                &macro_body,
+                trace_kind,
+                content_bytes,
+                start_line,
+            )?;
         }
     }
 
-    Ok(traces)
+    Ok(())
+}
+
+fn add_fn_like_macro_trace(
+    annotations: &mut Annotations,
+    fn_macro: &Node<'_>,
+    macro_body: &Node<'_>,
+    trace_kind: TraceKind,
+    content_bytes: &[u8],
+    start_line: Line,
+) -> Result<(), anyhow::Error> {
+    let ids = get_req_ids(macro_body, content_bytes, start_line, true)?;
+    let fn_macro_span = node_to_content_span(&fn_macro, start_line)?;
+    let anchor = Anchor {
+        span: fn_macro_span,
+        related_region_span: Some(fn_macro_span),
+        properties: None,
+    };
+
+    let node_hash = Some(FmtHash::new(fn_macro.utf8_text(content_bytes)?));
+    let block = Region {
+        kind: RegionKind::Unnamed(UnnamedRegionKind::MacroInvocation),
+        span: fn_macro_span,
+        content_hash: node_hash,
+    };
+
+    annotations.regions.push(block);
+    annotations.traces.push(Trace {
+        ids,
+        kind: trace_kind,
+        anchor,
+    });
+
+    Ok(())
 }
 
 fn parse_cfg_attr_for_traces(
     attrb_node: &Node<'_>,
     content_bytes: &[u8],
     start_line: Line,
-) -> Option<Vec<Trace>> {
-    let token_tree = attrb_node.named_child(1)?;
-
-    traces_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, &[])
+) -> Result<Option<Vec<Trace>>, anyhow::Error> {
+    match attrb_node.named_child(1) {
+        Some(token_tree) => {
+            traces_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, &[])
+        }
+        None => Ok(None),
+    }
 }
 
 fn traces_in_cfg_attr(
@@ -213,31 +231,32 @@ fn traces_in_cfg_attr(
     content_bytes: &[u8],
     start_line: Line,
     cfg_conditions: &[serde_json::Value],
-) -> Option<Vec<Trace>> {
+) -> Result<Option<Vec<Trace>>, anyhow::Error> {
     if identifier_node.kind() != "identifier" || token_tree.kind() != "token_tree" {
-        return None;
+        return Ok(None);
     }
 
     if let Some(trace_kind) = get_attrb_macro_trace_kind(&identifier_node, content_bytes) {
         if let Ok(ids) = get_req_ids(&token_tree, content_bytes, start_line, false) {
-            let mut trace_props = Map::new();
-            trace_props.insert(
+            let mut properties = Map::new();
+            properties.insert(
                 "cfg_attr".to_string(),
                 serde_json::Value::Array(cfg_conditions.to_vec()),
             );
 
-            Some(vec![Trace {
+            let anchor_span = node_to_content_span(&identifier_node, start_line)?;
+
+            let anchor = Anchor {
+                span: anchor_span,
+                related_region_span: None, // will be patched afterwards
+                properties: Some(properties),
+            };
+
+            Ok(Some(vec![Trace {
                 ids,
-                line: identifier_node
-                    .start_position()
-                    .row
-                    .try_into()
-                    .unwrap_or(-1)
-                    + start_line,
-                related_code: None,
                 kind: trace_kind,
-                properties: Some(trace_props),
-            }])
+                anchor,
+            }]))
         } else {
             log::warn!(
                 "Could not extract requirements from mantra-compatible macro at line {}",
@@ -245,12 +264,12 @@ fn traces_in_cfg_attr(
                     + usize::try_from(start_line).unwrap_or_default()
             );
 
-            None
+            Ok(None)
         }
     } else if identifier_node.utf8_text(content_bytes) == Ok("cfg_attr") {
         traces_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, cfg_conditions)
     } else {
-        None
+        Ok(None)
     }
 }
 
@@ -259,7 +278,7 @@ fn traces_in_cfg_attr_token_tree(
     content_bytes: &[u8],
     start_line: Line,
     cfg_conditions: &[serde_json::Value],
-) -> Option<Vec<Trace>> {
+) -> Result<Option<Vec<Trace>>, anyhow::Error> {
     let mut cursor = token_tree.walk();
     let mut children = token_tree.children(&mut cursor).skip(1).peekable(); // skip initial `(`
 
@@ -291,7 +310,7 @@ fn traces_in_cfg_attr_token_tree(
                 content_bytes,
                 start_line,
                 &conditions,
-            ) {
+            )? {
                 traces.extend(inner_traces);
             }
         } else if let Some(node) = next_node
@@ -304,145 +323,186 @@ fn traces_in_cfg_attr_token_tree(
     }
 
     if traces.is_empty() {
-        None
+        Ok(None)
     } else {
-        Some(traces)
+        Ok(Some(traces))
     }
 }
 
-fn get_element(
-    cursor: &mut TreeCursor<'_>,
+fn get_region(
+    start_node: Node<'_>,
+    base_node: Node<'_>,
     content: &[u8],
     start_line: Line,
-) -> Result<Element, anyhow::Error> {
-    let item = cursor.node();
-    let element_start_node = get_element_start_node(cursor);
-    let element_content_hash = Some(FmtHash::new(&String::from_utf8(
-        content[element_start_node.start_byte()..item.end_byte()].to_vec(),
+) -> Result<Region, anyhow::Error> {
+    let region_span = ContentSpan::new(
+        point_to_content_position(start_node.start_position(), start_line)?,
+        Some(point_to_content_position(
+            base_node.end_position(),
+            start_line,
+        )?),
+    )?;
+
+    let content_hash = Some(FmtHash::new(&String::from_utf8(
+        content[start_node.start_byte()..base_node.end_byte()].to_vec(),
     )?));
 
-    let name = if item.kind() == "function_item"
-        || item.kind() == "function_signature_item"
-        || item.kind() == "mod_item"
-        || item.kind() == "const_item"
-        || item.kind() == "static_item"
-        || item.kind() == "extern_crate_declaration"
-        || item.kind() == "struct_item"
-        || item.kind() == "enum_item"
-        || item.kind() == "union_item"
-        || item.kind() == "type_item"
-        || item.kind() == "trait_item"
-    {
-        item.child_by_field_name("name")
+    if let Some(item_kind) = get_item_kind(base_node.kind()) {
+        let name = base_node
+            .child_by_field_name("name")
             .and_then(|n| n.utf8_text(content).ok())
             .unwrap_or("<unknown>")
-            .to_string()
-    } else if item.kind() == "use_declaration" {
-        item.utf8_text(content)?.to_string()
-    } else if item.kind() == "impl_item" || item.kind() == "foreign_mod_item" {
-        if let Some(body) = item.child_by_field_name("body") {
-            String::from_utf8(content[item.start_byte()..body.start_byte()].to_vec())?
-        } else {
-            item.utf8_text(content)?.to_string()
-        }
+            .to_string();
+
+        Ok(Region {
+            kind: RegionKind::Named(Item {
+                idents: None,
+                name,
+                kind: item_kind,
+            }),
+            span: region_span,
+            content_hash,
+        })
     } else {
-        bail!("Unknown item kind '{}'", item.kind());
-    };
+        let unnamed_kind = get_unnamed_region_kind(base_node.kind());
 
-    let kind = get_element_kind(item.kind());
-
-    Ok(Element {
-        ident: None,
-        name,
-        definition_line: item.start_position().row.try_into().unwrap_or(-1) + start_line,
-        span: LineSpan {
-            start: element_start_node
-                .start_position()
-                .row
-                .try_into()
-                .unwrap_or(-1)
-                + start_line,
-            end: item.end_position().row.try_into().unwrap_or(-1) + start_line,
-        },
-        kind,
-        content_hash: element_content_hash,
-    })
+        Ok(Region {
+            kind: RegionKind::Unnamed(unnamed_kind),
+            span: region_span,
+            content_hash,
+        })
+    }
 }
 
-fn get_element_kind(kind: &str) -> ElementKind {
+fn get_item_kind(kind: &str) -> Option<ItemKind> {
     match kind {
-        "function_item" => ElementKind::Function,
-        "function_signature_item" => ElementKind::FunctionSignature,
-        "mod_item" => ElementKind::Module,
-        "const_item" => ElementKind::Const,
-        "static_item" => ElementKind::Variable,
-        "extern_crate_declaration" => ElementKind::Other,
-        "struct_item" => ElementKind::Type,
-        "enum_item" => ElementKind::Type,
-        "union_item" => ElementKind::Type,
-        "type_item" => ElementKind::Type,
-        "trait_item" => ElementKind::Trait,
-        "use_declaration" => ElementKind::Other,
-        "foreign_mod_item" => ElementKind::Other,
-        "impl_item" => ElementKind::Other,
-        _ => unreachable!(),
+        "function_item" => Some(ItemKind::Function),
+        "function_signature_item" => Some(ItemKind::FunctionSignature),
+        "mod_item" => Some(ItemKind::Module),
+        "const_item" => Some(ItemKind::Const),
+        "static_item" => Some(ItemKind::Static),
+        "struct_item" => Some(ItemKind::Type),
+        "enum_item" => Some(ItemKind::Type),
+        "union_item" => Some(ItemKind::Type),
+        "type_item" => Some(ItemKind::Type),
+        "trait_item" => Some(ItemKind::Trait),
+        "macro_definition" => Some(ItemKind::Macro),
+        "field_declaration" => Some(ItemKind::Field),
+        _ => None,
     }
 }
 
-fn get_element_start_node<'a>(cursor: &mut TreeCursor<'a>) -> Node<'a> {
-    let mut curr_node = cursor.node();
-
-    while cursor.goto_previous_sibling()
-        && (cursor.node().kind() == "attribute_item"
-            || (cursor.node().kind() == "line_comment"
-                && cursor
-                    .node()
-                    .named_child(1)
-                    .map(|n| n.kind() == "doc_comment")
-                    .unwrap_or(false)))
-    {
-        curr_node = cursor.node();
+fn get_unnamed_region_kind(kind: &str) -> UnnamedRegionKind {
+    match kind {
+        "block" | "unsafe_block" | "async_block" | "gen_block" | "try_block" | "const_block"
+        | "extern_block" | "foreign_mod_item" | "closure_expression" => {
+            UnnamedRegionKind::AnonymousBlock
+        }
+        "if_expression" | "else_clause" | "match_expression" | "match_arm" | "macro_rule" => {
+            UnnamedRegionKind::Selection
+        }
+        "while_expression" | "loop_expression" | "for_expression" => UnnamedRegionKind::Loop,
+        "let_declaration" => UnnamedRegionKind::Variable,
+        "call_expression" | "method_call_expression" => UnnamedRegionKind::FunctionCall,
+        "macro_invocation" => UnnamedRegionKind::MacroInvocation,
+        "impl_item" => UnnamedRegionKind::Implementation,
+        "use_declaration" | "extern_crate_declaration" => UnnamedRegionKind::Import,
+        _ => UnnamedRegionKind::Other,
     }
-
-    curr_node
 }
 
-fn get_related_element_def_line(
-    cursor: &mut TreeCursor<'_>,
-    start_line: Line,
-) -> Result<Line, anyhow::Error> {
-    let trace_node = cursor.node();
+fn get_region_start_node<'n>(cursor_from_base: &mut TreeCursor<'n>) -> Node<'n> {
+    let mut prev_node = cursor_from_base.node();
 
-    if !cursor.goto_next_sibling() {
-        bail!(
-            "Missing related element for trace at line {}",
-            trace_node.start_position().row + start_line.try_into().unwrap_or(0)
-        );
+    if !cursor_from_base.goto_previous_sibling() {
+        return prev_node;
     }
 
-    let mut next_node = cursor.node();
+    let mut curr_node = cursor_from_base.node();
 
-    while next_node.kind() == "attribute_item"
-        || (next_node.kind() == "line_comment"
-            && next_node
-                .named_child(1)
-                .map(|n| n.kind() == "doc_comment")
-                .unwrap_or(false))
-    {
-        if !cursor.goto_next_sibling() {
-            bail!(
-                "Missing related element for trace at line {}",
-                trace_node.start_position().row + start_line.try_into().unwrap_or(0)
-            );
+    // bottom -> up traversal
+    while decorator_node(&curr_node, &prev_node) {
+        if !cursor_from_base.goto_previous_sibling() {
+            return curr_node;
         }
 
-        next_node = cursor.node();
+        prev_node = curr_node;
+        curr_node = cursor_from_base.node();
     }
 
-    if next_node.kind().ends_with("_item") {
-        Ok(next_node.start_position().row.try_into().unwrap_or(-1) + start_line)
+    prev_node
+}
+
+/// Check if the top node might be a decorator for the bottom node.
+/// Attribute macros or comments are seen as decorator nodes for other nodes,
+/// unless there is a blank line between them.
+///
+/// **Stacked Decorator Example:**
+///
+/// ```rust
+/// /// Some doc comment decorator of `foo()`.
+/// #[req("decorator-as-well")]
+/// fn foo() {
+///     // ...
+/// }
+/// ```
+///
+/// **Unrelated Comments Example:**
+///
+/// ```rust
+/// // Potentially commented code
+/// // may span several lines.
+/// // Not a decorator for any other node.
+///
+/// /// Doc comment is a decorator to `foo()`,
+/// fn foo() {}
+/// ```
+fn decorator_node(top_node: &Node<'_>, bottom_node: &Node<'_>) -> bool {
+    // check for blank lines between nodes, because even though Rust technically allows it,
+    // there is otherwise no reliable way to detect commented code above a region.
+    bottom_node.start_position().row - top_node.end_position().row <= 1
+        && possible_decorator_node(top_node)
+}
+
+fn possible_decorator_node(node: &Node<'_>) -> bool {
+    node.kind() == "attribute_item" || node.kind().ends_with("comment")
+}
+
+fn get_related_region_span<'n>(
+    cursor_from_trace: &mut TreeCursor<'n>,
+    start_line: Line,
+) -> Option<ContentSpan> {
+    let base_node = get_related_base_node(cursor_from_trace)?;
+    let start_node = get_region_start_node(&mut base_node.walk());
+
+    nodes_to_content_span(&start_node, &base_node, start_line).ok()
+}
+
+fn get_related_base_node<'n>(cursor_from_trace: &mut TreeCursor<'n>) -> Option<Node<'n>> {
+    let trace_node = cursor_from_trace.node();
+
+    if !cursor_from_trace.goto_next_sibling() {
+        return None;
+    }
+
+    let mut prev_node = trace_node;
+    let mut curr_node = cursor_from_trace.node();
+
+    // top -> down traversal
+    while decorator_node(&prev_node, &curr_node) {
+        if !cursor_from_trace.goto_next_sibling() {
+            return None;
+        }
+
+        prev_node = curr_node;
+        curr_node = cursor_from_trace.node();
+    }
+
+    // must have been a blank line between an anchor and a possible region.
+    if possible_decorator_node(&curr_node) {
+        None
     } else {
-        Err(anyhow!("No Rust item found after attribute trace"))
+        Some(curr_node)
     }
 }
 
@@ -714,4 +774,37 @@ fn goto_next_sibling_or_parent(cursor: &mut TreeCursor<'_>) -> Option<()> {
     }
 
     Some(())
+}
+
+fn node_to_content_span(node: &Node<'_>, start_line: Line) -> Result<ContentSpan, anyhow::Error> {
+    let start = point_to_content_position(node.start_position(), start_line)?;
+    let end = point_to_content_position(node.end_position(), start_line)?;
+
+    Ok(ContentSpan::new(start, Some(end))?)
+}
+
+fn point_to_content_position(
+    point: Point,
+    start_line: Line,
+) -> Result<ContentPosition, anyhow::Error> {
+    let point_line: Line = point.row.try_into()?;
+    let line: Line = start_line + point_line;
+    let column: Column = point.column.try_into()?;
+    Ok(ContentPosition::new(line, Some(column))?)
+}
+
+fn nodes_to_content_span(
+    start_node: &Node<'_>,
+    base_node: &Node<'_>,
+    start_line: Line,
+) -> Result<ContentSpan, anyhow::Error> {
+    let span = ContentSpan::new(
+        point_to_content_position(start_node.start_position(), start_line)?,
+        Some(point_to_content_position(
+            base_node.end_position(),
+            start_line,
+        )?),
+    )?;
+
+    Ok(span)
 }

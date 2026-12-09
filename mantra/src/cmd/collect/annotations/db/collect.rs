@@ -2,8 +2,8 @@ use anyhow::Context;
 use mantra_schema::{
     FmtHash,
     annotations::{
-        AnnotationSchema, CoverageExclude, CoverageExcludeKind, Element, ElementIdentSource,
-        FileAnnotations, Trace, TraceRelatedCodeVariant,
+        AnchorRelatedCodeVariant, AnnotationSchema, CoverageExcludeKind, CoverageExclusion,
+        Element, ElementIdentSource, FileAnnotations, Trace,
     },
 };
 
@@ -229,7 +229,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                     })?;
             }
 
-            for coverage_exclude in &file_annotations.annotations.coverage_excludes {
+            for coverage_exclude in &file_annotations.annotations.coverage_exclusions {
                 let line = coverage_exclude.start_line();
 
                 self.update_coverage_exclude(&file_annotations.file_hash, coverage_exclude)
@@ -469,7 +469,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
 
         if let Some(related_code) = &trace.related_code {
             match related_code {
-                TraceRelatedCodeVariant::CodeBlock(code_block) => {
+                AnchorRelatedCodeVariant::CodeBlock(code_block) => {
                     let kind = code_block.kind.as_number();
 
                     sqlx::query!(
@@ -517,7 +517,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
                         )
                     })?;
                 }
-                TraceRelatedCodeVariant::ElementAtLine(def_line) => {
+                AnchorRelatedCodeVariant::ElementAtLine(def_line) => {
                     sqlx::query!(
                         "
                         insert into DirectTracedElements (
@@ -559,7 +559,7 @@ impl<'db, 'c> ProductCollection<'db, 'c> {
     async fn update_coverage_exclude(
         &mut self,
         file_hash: &FmtHash,
-        coverage_exclude: &CoverageExclude,
+        coverage_exclude: &CoverageExclusion,
     ) -> Result<(), anyhow::Error> {
         let collection_id = self.collection_id();
         let rationale_hash = self

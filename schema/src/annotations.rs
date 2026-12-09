@@ -3,7 +3,7 @@ use crate::path::RelativePathBuf;
 
 use crate::product::ProductId;
 use crate::requirements::RequirementPk;
-use crate::{ConversionError, FmtHash, Line, LineSpan, Origin, Properties};
+use crate::{ContentSpan, ConversionError, FmtHash, Origin, Properties};
 
 /// Defines the schema to exchange mantra annotation related information.
 /// [req("exchange.traces.schema")]
@@ -87,15 +87,39 @@ pub struct Annotations {
     /// Traces detected in the file.
     #[serde(default)]
     pub traces: Vec<Trace>,
-    /// Elements detected in the file.
-    /// [req("trace.element", "testcov.static_approx")]
+    /// Relevant regions detected in the file.
+    /// e.g. an item or code block a trace is linked to.
     #[serde(default)]
-    pub elements: Vec<Element>,
-    /// Coverage excludes detected in the file.
-    ///
-    /// TODO: add requirement trace
+    pub regions: Vec<Region>,
+    /// Coverage exclusions detected in the file.
     #[serde(default)]
-    pub coverage_excludes: Vec<CoverageExclude>,
+    pub coverage_exclusions: Vec<CoverageExclusion>,
+}
+
+/// A *mantra* anchor is either a trace or coverage exclusion.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct Anchor {
+    /// The span of the anchor marker.
+    pub span: ContentSpan,
+    /// Optional related region that is linked to the anchor.
+    pub related_region_span: Option<ContentSpan>,
+    /// List of custom properties that may be set on an anchor.
+    pub properties: Option<Properties>,
+}
+
+impl std::fmt::Display for Anchor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "'{}'", self.span)?;
+
+        if let Some(block_span) = &self.related_region_span {
+            write!(f, ". Related block spanning '{}'", block_span)?
+        }
+
+        Ok(())
+    }
 }
 
 /// Coverage exclusion information found in a file.
@@ -106,41 +130,11 @@ pub struct Annotations {
     Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
 )]
 #[serde(deny_unknown_fields)]
-pub struct CoverageExclude {
-    /// The kind of coverage exclusion.
-    pub kind: CoverageExcludeKind,
+pub struct CoverageExclusion {
+    /// Anchor of the coverage exclusion defining the covering content spans and properties.
+    pub anchor: Anchor,
     /// Mandatory rationale on why the exclusion is acceptable.
     pub rationale: String,
-}
-
-impl CoverageExclude {
-    /// The start line the coverage exclusion starts.
-    pub fn start_line(&self) -> Line {
-        self.kind.start_line()
-    }
-}
-
-/// The kind of coverage exclusion that was found in a file.
-#[derive(
-    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
-)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub enum CoverageExcludeKind {
-    /// Excludes a code span from coverage metrics.
-    /// Both lines are inclusive!
-    Block { start: Line, end: Line },
-    /// Excludes one line from coverage metrics.
-    Line(Line),
-}
-
-impl CoverageExcludeKind {
-    /// The start line the coverage exclusion starts.
-    pub fn start_line(&self) -> Line {
-        match self {
-            CoverageExcludeKind::Block { start, end: _ } => *start,
-            CoverageExcludeKind::Line(line) => *line,
-        }
-    }
 }
 
 /// A *mantra* trace.
@@ -157,45 +151,25 @@ pub struct Trace {
     ///
     /// [req("trace.id", "trace.mult_reqs")]
     pub ids: Vec<RequirementPk>,
-    /// The line the trace is defined at.
-    /// [req("trace.origin")]
-    pub line: Line,
-    /// Optional related code block or element that is linked to the trace.
-    /// [req("trace.code_block", "trace.element")]
-    pub related_code: Option<TraceRelatedCodeVariant>,
     /// Trace kind.
     /// [req("trace.kind`")]
     pub kind: TraceKind,
-    /// List of custom properties that may be set on a trace.
-    /// [req("trace.properties")]
-    pub properties: Option<Properties>,
+    /// Anchor of the trace defining the covering content spans and properties.
+    pub anchor: Anchor,
 }
 
 impl std::fmt::Display for Trace {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "Traces '{}' at line '{}'.",
+            "Traces '{}' at {}.",
             self.ids
                 .iter()
                 .map(|r| r.id.to_string())
                 .collect::<Vec<String>>()
                 .join("', '"),
-            self.line
+            self.anchor
         )?;
-
-        if let Some(code) = &self.related_code {
-            match code {
-                TraceRelatedCodeVariant::CodeBlock(code_block) => write!(
-                    f,
-                    " Related code block spans lines '{}..{}'.",
-                    code_block.span.start, code_block.span.end
-                )?,
-                TraceRelatedCodeVariant::ElementAtLine(line) => {
-                    write!(f, " Related element defined at line '{line}'.")?
-                }
-            }
-        }
 
         Ok(())
     }
@@ -246,40 +220,31 @@ impl TryFrom<i64> for TraceKind {
     }
 }
 
-/// Possible related code variants for a trace.
-/// [req("trace.code_block", "trace.element")]
-#[derive(
-    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
-)]
-#[serde(untagged)]
-pub enum TraceRelatedCodeVariant {
-    /// Code block that is linked to the trace.
-    /// [req("trace.code_block")]
-    CodeBlock(CodeBlock),
-    /// Definition line of an element the trace is related to in the source file.
-    ///
-    /// e.g. line of a function definition.
-    /// [req("trace.element")]
-    ElementAtLine(Line),
-}
-
-/// A generic code block that is linked to a trace.
-/// [req("trace.code_block")]
+/// A generic region that may be linked to an anchor or is a standalone named item.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub struct CodeBlock {
-    /// The kind of the code block.
-    pub kind: CodeBlockKind,
-    /// The line span of the code block.
-    /// [req("trace.code_block.span")]
-    pub span: LineSpan,
-    /// The SHA256 content hash of the code block.
+pub struct Region {
+    /// The kind of the region.
+    pub kind: RegionKind,
+    /// The span of the region.
+    pub span: ContentSpan,
+    /// The SHA256 hash of the region's content.
     pub content_hash: Option<FmtHash>,
 }
 
-/// The code block kind.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum RegionKind {
+    Named(Item),
+    Unnamed(UnnamedRegionKind),
+}
+
+/// The kind of a region that has no name that could identify it.
+/// e.g. if, for, while, ...
 #[derive(
     Debug,
     Clone,
@@ -292,87 +257,115 @@ pub struct CodeBlock {
     schemars::JsonSchema,
 )]
 #[serde(rename_all = "snake_case")]
-pub enum CodeBlockKind {
+pub enum UnnamedRegionKind {
+    /// Fallback for unnamed regions that do not fit with any other variant.
     Other = 0,
-    If = 1,
-    ElseIf = 2,
-    Else = 3,
-    Loop = 4,
-    While = 5,
-    For = 6,
-    #[serde(alias = "switch", alias = "case")]
-    Match = 7,
+    /// A selection construct.
+    /// e.g. if, else, match, switch, ...
+    #[serde(
+        alias = "if",
+        alias = "elsif",
+        alias = "else",
+        alias = "match",
+        alias = "switch",
+        alias = "case"
+    )]
+    Selection = 1,
+    /// A loop construct.
+    /// e.g. while, for, loop, ...
+    #[serde(alias = "while", alias = "do_while", alias = "for")]
+    Loop = 2,
+    /// A variable.
+    ///
+    /// It is unnamed, because a variable declaration may create multiple names,
+    /// and names can be shadowed.
+    Variable = 3,
+    #[serde(alias = "method_call")]
+    FunctionCall = 4,
+    MacroInvocation = 5,
+    #[serde(alias = "trait_implementation", alias = "interface_implementation")]
+    /// An implementation for a type.
+    /// eg. `impl` block in Rust.
+    Implementation = 6,
+    /// An anonymous block.
+    /// eg. closure, code block, ...
+    #[serde(alias = "closure", alias = "block")]
+    AnonymousBlock = 7,
+    #[serde(alias = "use", alias = "extern")]
+    Import = 8,
 }
 
-impl CodeBlockKind {
+impl UnnamedRegionKind {
     pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
 
-impl TryFrom<i64> for CodeBlockKind {
+impl TryFrom<i64> for UnnamedRegionKind {
     type Error = ConversionError;
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
         match value {
-            0 => Ok(CodeBlockKind::Other),
-            1 => Ok(CodeBlockKind::If),
-            2 => Ok(CodeBlockKind::ElseIf),
-            3 => Ok(CodeBlockKind::Else),
-            4 => Ok(CodeBlockKind::Loop),
-            5 => Ok(CodeBlockKind::While),
-            6 => Ok(CodeBlockKind::For),
-            7 => Ok(CodeBlockKind::Match),
+            _ if value == UnnamedRegionKind::Other.as_number() as i64 => {
+                Ok(UnnamedRegionKind::Other)
+            }
+            _ if value == UnnamedRegionKind::Selection.as_number() as i64 => {
+                Ok(UnnamedRegionKind::Selection)
+            }
+            _ if value == UnnamedRegionKind::Loop.as_number() as i64 => Ok(UnnamedRegionKind::Loop),
+            _ if value == UnnamedRegionKind::Variable.as_number() as i64 => {
+                Ok(UnnamedRegionKind::Variable)
+            }
+            _ if value == UnnamedRegionKind::FunctionCall.as_number() as i64 => {
+                Ok(UnnamedRegionKind::FunctionCall)
+            }
+            _ if value == UnnamedRegionKind::MacroInvocation.as_number() as i64 => {
+                Ok(UnnamedRegionKind::MacroInvocation)
+            }
+            _ if value == UnnamedRegionKind::Implementation.as_number() as i64 => {
+                Ok(UnnamedRegionKind::Implementation)
+            }
+            _ if value == UnnamedRegionKind::AnonymousBlock.as_number() as i64 => {
+                Ok(UnnamedRegionKind::AnonymousBlock)
+            }
+            _ if value == UnnamedRegionKind::Import.as_number() as i64 => {
+                Ok(UnnamedRegionKind::Import)
+            }
             _ => Err(ConversionError::UnknownKind),
         }
     }
 }
 
-/// A generic code element.
+/// An item representing a named region.
 /// e.g. function, module, type, ...
-/// [req("trace.element")]
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
 )]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub struct Element {
-    /// The fully qualified identifier of the element.
-    /// [req("trace.element.ident")]
-    pub ident: Option<String>,
-    /// The element name.
+pub struct Item {
+    /// The fully qualified identifiers of the item.
+    ///
+    /// **Note:**
+    pub idents: Option<Vec<ItemIdentifier>>,
+    /// The item name.
     ///
     /// **Note:** This is not the fully qualified identifier.
     pub name: String,
-    /// The line the element is defined at.
-    ///
-    /// **Note:** This might differ from `span.start`,
-    /// because in Rust for example, attributes & doc-comments are part of the span,
-    /// but the definition of an element starts below them.
-    ///
-    /// TODO: trace req
-    pub definition_line: Line,
-    /// The line span of the element.
-    /// [req("trace.element.span")]
-    pub span: LineSpan,
-    /// The kind of the element.
-    /// [req("trace.element.kind")]
-    pub kind: ElementKind,
-    /// The SHA256 content hash of the element.
-    pub content_hash: Option<FmtHash>,
+    /// The kind of the item.
+    pub kind: ItemKind,
 }
 
-impl std::fmt::Display for Element {
+impl std::fmt::Display for Item {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.kind == ElementKind::Test {
+        if self.kind == ItemKind::Test {
             write!(f, "test: ")?;
         }
 
-        write!(f, "`{}` @{}..{}", self.name, self.span.start, self.span.end)
+        write!(f, "{}", self.name)
     }
 }
 
-/// Defines supported element kinds.
-/// [req("trace.element.kind")]
+/// Defines supported item kinds.
 #[derive(
     Debug,
     Clone,
@@ -385,7 +378,7 @@ impl std::fmt::Display for Element {
     schemars::JsonSchema,
 )]
 #[serde(rename_all = "snake_case")]
-pub enum ElementKind {
+pub enum ItemKind {
     /// Variant that should be used if no other one fits.
     Other = 0,
     /// Marks an element as a test or test case.
@@ -397,9 +390,8 @@ pub enum ElementKind {
     /// A function or method.
     #[serde(alias = "fn", alias = "method")]
     Function = 3,
-    /// A variable or static.
-    #[serde(alias = "var", alias = "static")]
-    Variable = 4,
+    /// A static.
+    Static = 4,
     /// A constant.
     Const = 5,
     /// A type, struct, enum, class, or union.
@@ -411,49 +403,49 @@ pub enum ElementKind {
     /// A trait, interface, or other abstract type.
     #[serde(alias = "interface", alias = "abstract_type")]
     Trait = 8,
-    /// A function signature or virtual function that has no *body*. It is likely declared inside a trait/interface.
+    /// A function signature or virtual function that has no *body*.
+    /// It is likely declared inside a trait/interface.
     #[serde(alias = "virtual_function")]
     FunctionSignature = 9,
+    /// A macro.
+    Macro = 10,
 }
 
-impl ElementKind {
+impl ItemKind {
     pub fn as_number(&self) -> i32 {
         *self as i32
     }
 }
 
-impl TryFrom<i64> for ElementKind {
+impl TryFrom<i64> for ItemKind {
     type Error = ConversionError;
 
     fn try_from(value: i64) -> Result<Self, Self::Error> {
         match value {
-            0 => Ok(ElementKind::Other),
-            1 => Ok(ElementKind::Test),
-            2 => Ok(ElementKind::Module),
-            3 => Ok(ElementKind::Function),
-            4 => Ok(ElementKind::Variable),
-            5 => Ok(ElementKind::Const),
-            6 => Ok(ElementKind::Type),
-            7 => Ok(ElementKind::Field),
-            8 => Ok(ElementKind::Trait),
+            0 => Ok(ItemKind::Other),
+            1 => Ok(ItemKind::Test),
+            2 => Ok(ItemKind::Module),
+            3 => Ok(ItemKind::Function),
+            4 => Ok(ItemKind::Static),
+            5 => Ok(ItemKind::Const),
+            6 => Ok(ItemKind::Type),
+            7 => Ok(ItemKind::Field),
+            8 => Ok(ItemKind::Trait),
+            9 => Ok(ItemKind::FunctionSignature),
+            10 => Ok(ItemKind::Macro),
             _ => Err(ConversionError::UnknownKind),
         }
     }
 }
 
-/// The source of an element identifier.
-///
-/// Since different configurations may result in different identifiers for the same element,
-/// the source is used to store this configuration info.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ElementIdentSource {
-    /// Identifier was defined in the schema that defined the element.
-    /// Value is the schema hash.
-    Schema(FmtHash),
-    /// Identifier was defined in a language server index format (LSIF) file.
-    /// Value is a generic JSON value to store language and tooling specific data
-    /// that was set when generating the LSIF content.
-    Lsif(serde_json::Value),
-    Other(serde_json::Value),
+/// A fully qualified identifier.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+pub struct ItemIdentifier {
+    /// Identifier name.
+    pub value: String,
+    /// The hash of the source configuration resulting in this identifier for an item.
+    /// eg. feature flags or target settings
+    pub source: FmtHash,
 }

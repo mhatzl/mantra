@@ -29,7 +29,7 @@ impl PlainTextCollector {
             annotations: Annotations {
                 traces: vec![],
                 elements: vec![],
-                coverage_excludes: vec![],
+                coverage_exclusions: vec![],
             },
             start_line,
             state: PlainTextCollectorState::Finished,
