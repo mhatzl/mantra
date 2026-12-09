@@ -188,7 +188,7 @@ fn add_fn_like_macro_trace(
     start_line: Line,
 ) -> Result<(), anyhow::Error> {
     let ids = get_req_ids(macro_body, content_bytes, start_line, true)?;
-    let fn_macro_span = node_to_content_span(&fn_macro, start_line)?;
+    let fn_macro_span = node_to_content_span(fn_macro, start_line)?;
     let anchor = Anchor {
         span: fn_macro_span,
         related_region_span: Some(fn_macro_span),
