@@ -87,7 +87,7 @@ fn collect_from_content(
                 annotations,
                 content: Some(file.content.to_string()),
             }],
-            trace_properties: None,
+            anchor_properties: None,
             origin: None,
             media_type: Some(MediaType::from_ext("md")), // Rust comments allow Markdown, so we take it as media type
         }))

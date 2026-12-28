@@ -4,7 +4,7 @@ use anyhow::{anyhow, bail};
 use mantra_schema::{
     Column, ContentPosition, ContentSpan, FmtHash, Line,
     annotations::{
-        Anchor, Annotations, Item, ItemKind, Region, RegionKind, Trace, TraceKind,
+        Anchor, AnchorKind, Annotations, Item, ItemKind, Region, RegionKind, Trace, TraceKind,
         UnnamedRegionKind,
     },
     product::ProductId,
@@ -26,9 +26,8 @@ pub struct RustCodeCollector;
 impl AnnotationCollector for RustCodeCollector {
     fn collect_relative(content: &str, start_line: Line) -> Result<Annotations, anyhow::Error> {
         let mut annotations = Annotations {
-            traces: Vec::new(),
+            anchors: Vec::new(),
             regions: Vec::new(),
-            coverage_exclusions: Vec::new(),
         };
 
         let content_bytes = content.as_bytes();
@@ -72,27 +71,27 @@ impl AnnotationCollector for RustCodeCollector {
                             span: anchor_span,
                             related_region_span,
                             properties: None,
+                            kind: AnchorKind::Trace(Trace {
+                                ids,
+                                kind: trace_kind,
+                            }),
                         };
 
-                        annotations.traces.push(Trace {
-                            ids,
-                            kind: trace_kind,
-                            anchor,
-                        });
+                        annotations.anchors.push(anchor);
                     } else if name_node.utf8_text(content_bytes) == Ok("cfg_attr")
-                        && let Some(mut attr_traces) =
-                            parse_cfg_attr_for_traces(&attribute_node, content_bytes, start_line)?
+                        && let Some(mut attr_anchors) =
+                            parse_cfg_attr_for_anchors(&attribute_node, content_bytes, start_line)?
                     {
                         // Patch in the related region for all detected traces in a `cfg_attr` macro.
                         // All traces have the same related region, because they are set in the same macro.
                         // Patching it in afterwards prevents complex upwards node traversal in case of nested `cfg_attr` constellations.
                         let related_region_span =
                             get_related_region_span(&mut cursor.clone(), start_line);
-                        for trace in &mut attr_traces {
-                            trace.anchor.related_region_span = related_region_span;
+                        for anchor in &mut attr_anchors {
+                            anchor.related_region_span = related_region_span;
                         }
 
-                        annotations.traces.extend(attr_traces);
+                        annotations.anchors.extend(attr_anchors);
                     }
                 }
 
@@ -196,6 +195,10 @@ fn add_fn_like_macro_trace(
         span: fn_macro_span,
         related_region_span: Some(region_span),
         properties: None,
+        kind: AnchorKind::Trace(Trace {
+            ids,
+            kind: trace_kind,
+        }),
     };
 
     let node_hash = Some(FmtHash::new(fn_macro.utf8_text(content_bytes)?));
@@ -206,35 +209,31 @@ fn add_fn_like_macro_trace(
     };
 
     annotations.regions.push(block);
-    annotations.traces.push(Trace {
-        ids,
-        kind: trace_kind,
-        anchor,
-    });
+    annotations.anchors.push(anchor);
 
     Ok(())
 }
 
-fn parse_cfg_attr_for_traces(
+fn parse_cfg_attr_for_anchors(
     attrb_node: &Node<'_>,
     content_bytes: &[u8],
     start_line: Line,
-) -> Result<Option<Vec<Trace>>, anyhow::Error> {
+) -> Result<Option<Vec<Anchor>>, anyhow::Error> {
     match attrb_node.named_child(1) {
         Some(token_tree) => {
-            traces_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, &[])
+            anchor_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, &[])
         }
         None => Ok(None),
     }
 }
 
-fn traces_in_cfg_attr(
+fn anchor_in_cfg_attr(
     identifier_node: Node<'_>,
     token_tree: Node<'_>,
     content_bytes: &[u8],
     start_line: Line,
     cfg_conditions: &[serde_json::Value],
-) -> Result<Option<Vec<Trace>>, anyhow::Error> {
+) -> Result<Option<Vec<Anchor>>, anyhow::Error> {
     if identifier_node.kind() != "identifier" || token_tree.kind() != "token_tree" {
         return Ok(None);
     }
@@ -253,13 +252,13 @@ fn traces_in_cfg_attr(
                 span: anchor_span,
                 related_region_span: None, // will be patched afterwards
                 properties: Some(properties),
+                kind: AnchorKind::Trace(Trace {
+                    ids,
+                    kind: trace_kind,
+                }),
             };
 
-            Ok(Some(vec![Trace {
-                ids,
-                kind: trace_kind,
-                anchor,
-            }]))
+            Ok(Some(vec![anchor]))
         } else {
             log::warn!(
                 "Could not extract requirements from mantra-compatible macro at line {}",
@@ -270,18 +269,18 @@ fn traces_in_cfg_attr(
             Ok(None)
         }
     } else if identifier_node.utf8_text(content_bytes) == Ok("cfg_attr") {
-        traces_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, cfg_conditions)
+        anchor_in_cfg_attr_token_tree(token_tree, content_bytes, start_line, cfg_conditions)
     } else {
         Ok(None)
     }
 }
 
-fn traces_in_cfg_attr_token_tree(
+fn anchor_in_cfg_attr_token_tree(
     token_tree: Node<'_>,
     content_bytes: &[u8],
     start_line: Line,
     cfg_conditions: &[serde_json::Value],
-) -> Result<Option<Vec<Trace>>, anyhow::Error> {
+) -> Result<Option<Vec<Anchor>>, anyhow::Error> {
     let mut cursor = token_tree.walk();
     let mut children = token_tree.children(&mut cursor).skip(1).peekable(); // skip initial `(`
 
@@ -307,7 +306,7 @@ fn traces_in_cfg_attr_token_tree(
         {
             let inner_tree = children.next().expect("Peek succeeded for next node");
 
-            if let Some(inner_traces) = traces_in_cfg_attr(
+            if let Some(inner_traces) = anchor_in_cfg_attr(
                 ident_node,
                 inner_tree,
                 content_bytes,

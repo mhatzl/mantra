@@ -21,11 +21,8 @@ pub struct AnnotationSchema {
     pub product_id: Option<ProductId>,
     /// List of files that contain mantra annotations.
     pub files: Vec<FileAnnotations>,
-    /// Optional properties related to detected traces in all files in this entry.
-    ///
-    /// **Note:** If a trace sets a property key directly,
-    /// the value set at the trace will be taken.
-    pub trace_properties: Option<Properties>,
+    /// Optional properties related to detected anchors in all files in this entry.
+    pub anchor_properties: Option<Properties>,
     /// Optional base origin of the files in this entry.
     /// e.g. specific branch or commit from a git repository
     pub origin: Option<Origin>,
@@ -84,16 +81,13 @@ pub struct FileAnnotations {
 )]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub struct Annotations {
-    /// Traces detected in the file.
+    /// Anchors detected in the file.
     #[serde(default)]
-    pub traces: Vec<Trace>,
+    pub anchors: Vec<Anchor>,
     /// Relevant regions detected in the file.
     /// e.g. an item or code block a trace is linked to.
     #[serde(default)]
     pub regions: Vec<Region>,
-    /// Coverage exclusions detected in the file.
-    #[serde(default)]
-    pub coverage_exclusions: Vec<CoverageExclusion>,
 }
 
 /// A *mantra* anchor is either a trace or coverage exclusion.
@@ -102,6 +96,8 @@ pub struct Annotations {
 )]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub struct Anchor {
+    /// The anchor kind eg. trace or coverage exclusion.
+    pub kind: AnchorKind,
     /// The span of the anchor marker.
     pub span: ContentSpan,
     /// Optional related region that is linked to the anchor.
@@ -112,13 +108,33 @@ pub struct Anchor {
 
 impl std::fmt::Display for Anchor {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "'{}'", self.span)?;
+        write!(f, "{} at '{}'", self.kind, self.span)?;
 
         if let Some(block_span) = &self.related_region_span {
             write!(f, ". Related block spanning '{}'", block_span)?
         }
 
         Ok(())
+    }
+}
+
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum AnchorKind {
+    Trace(Trace),
+    CoverageExclusion(CoverageExclusion),
+}
+
+impl std::fmt::Display for AnchorKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AnchorKind::Trace(trace) => write!(f, "{}", trace),
+            AnchorKind::CoverageExclusion(coverage_exclusion) => {
+                write!(f, "{}", coverage_exclusion)
+            }
+        }
     }
 }
 
@@ -131,10 +147,14 @@ impl std::fmt::Display for Anchor {
 )]
 #[serde(deny_unknown_fields)]
 pub struct CoverageExclusion {
-    /// Anchor of the coverage exclusion defining the covering content spans and properties.
-    pub anchor: Anchor,
     /// Mandatory rationale on why the exclusion is acceptable.
     pub rationale: String,
+}
+
+impl std::fmt::Display for CoverageExclusion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Coverage exclusion")
+    }
 }
 
 /// A *mantra* trace.
@@ -154,21 +174,18 @@ pub struct Trace {
     /// Trace kind.
     /// [req("trace.kind`")]
     pub kind: TraceKind,
-    /// Anchor of the trace defining the covering content spans and properties.
-    pub anchor: Anchor,
 }
 
 impl std::fmt::Display for Trace {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "Traces '{}' at {}.",
+            "Traces '{}'",
             self.ids
                 .iter()
                 .map(|r| r.id.to_string())
                 .collect::<Vec<String>>()
-                .join("', '"),
-            self.anchor
+                .join("', '")
         )?;
 
         Ok(())

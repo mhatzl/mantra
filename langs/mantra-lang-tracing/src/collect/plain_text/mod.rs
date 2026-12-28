@@ -27,9 +27,8 @@ impl PlainTextCollector {
     pub fn with_start_line(content: &str, start_line: Line) -> Self {
         PlainTextCollector {
             annotations: Annotations {
-                traces: vec![],
+                anchors: vec![],
                 regions: vec![],
-                coverage_exclusions: vec![],
             },
             start_line,
             state: PlainTextCollectorState::Finished,

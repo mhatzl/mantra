@@ -84,23 +84,26 @@ create table ConfigAnchorProperties (
     foreign key (product_id, cfg_entry) references CollectConfigs (product_id, entry_number) on delete restrict
 );
 
-create table ContentSpans (
-    -- Used to detect duplicate span entries in one collection for the same start position.
+create table Regions (
+    -- Used to detect duplicate entries in one collection for the same region
     latest_collection integer not null references Collections (id) on delete cascade,
     -- Hash of the file content.
-    file_hash text not null references FileHashes (hash) on delete cascade,
-    -- Start line of the content span in the file.
+    file_hash text not null,
     start_line integer not null,
-    -- Start column of the content span in the file.
     start_column integer not null,
-    -- Optional end line of the content span in the file.
+    -- Optional end line of the region in the file.
     --
-    -- **Note:** `null` means that this content span only spans one line.
+    -- **Note:** `null` means that this region only spans one line.
     end_line integer,
-    -- Optional end column of the content span in the file.
+    -- Optional end column of the region in the file.
     --
-    -- **Note:** `null` means that this content span goes till the end of the `end_line`.
+    -- **Note:** `null` means that this region goes till the end of the `end_line`.
     end_column integer,
+    -- Optional hash of the content of the region.
+    --
+    -- **Note:** Not stored in GeneralTexts, because the file content itself is,
+    -- and this is primarily to identify moved regions.
+    content_hash text,
     primary key (file_hash, start_line, start_column),
     constraint line_start_le_end check (end_line is null or start_line <= end_line),
     constraint column_start_le_end check (
@@ -110,16 +113,77 @@ create table ContentSpans (
     )
 );
 
+-- Table to store items (named regions).
+create table Items (
+    -- Used to detect duplicate entries in one collection for the same item
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Hash of the file content.
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    -- Name of the item.
+    --
+    -- **Note:** The fully qualified identifier is stored in ItemIdents.
+    name text not null,
+    -- The kind of the item such as functions, tests, structs, enums, classes, ...
+    kind integer not null,
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Regions (file_hash, start_line, start_column) on delete cascade
+);
+
+create table ItemIdents (
+    latest_collection integer not null references Collections (id) on delete cascade,
+    product_id text not null,
+    -- The product configuration the ident is valid in
+    config_hash text not null references GeneralJson (hash) on delete restrict,
+    -- File the element is defined in.
+    filepath text not null,
+    -- Hash of the file content.
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    ident text not null,
+    primary key (product_id, filepath, start_line, start_column, config_hash),
+    foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
+    foreign key (file_hash, start_line, start_column) references Items (file_hash, start_line, start_column) on delete cascade
+);
+
+create table UnnamedRegions (
+    latest_collection integer not null references Collections (id) on delete cascade,
+    -- Hash of the file content.
+    file_hash text not null,
+    start_line integer not null,
+    start_column integer not null,
+    -- The kind of the unnamed region such as selections, loops, anonymous blocks, ...
+    kind integer not null,
+    primary key (file_hash, start_line, start_column),
+    foreign key (file_hash, start_line, start_column) references Regions (file_hash, start_line, start_column) on delete cascade
+);
+
+
 create table Anchors (
     latest_collection integer not null references Collections (id) on delete cascade,
     file_hash text not null,
     start_line integer not null,
     start_column integer not null,
+    -- Optional end line of the anchor in the file.
+    --
+    -- **Note:** `null` means that this anchor only spans one line.
+    end_line integer,
+    -- Optional end column of the anchor in the file.
+    --
+    -- **Note:** `null` means that this anchor goes till the end of the `end_line`.
+    end_column integer,
     related_region_start_line integer,
     related_region_start_column integer,
     primary key (file_hash, start_line, start_column),
-    foreign key (file_hash, start_line, start_column) references ContentSpans (file_hash, start_line, start_column) on delete cascade,
-    foreign key (file_hash, related_region_start_line, related_region_start_column) references ContentSpans (file_hash, start_line, start_column)
+    foreign key (file_hash, related_region_start_line, related_region_start_column) references Regions (file_hash, start_line, start_column),
+    constraint line_start_le_end check (end_line is null or start_line <= end_line),
+    constraint column_start_le_end check (
+        end_column is null
+        or (end_line is not null and start_line != end_line)
+        or start_column <= end_column
+    )
 );
 
 create table AnchorProperties (
@@ -190,69 +254,6 @@ create table DetectedProductReqTraces (
     foreign key (file_hash, start_line, start_column) references Traces (file_hash, start_line, start_column) on delete cascade
 );
 
-create table Regions (
-    -- Used to detect duplicate entries in one collection for the same region
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null,
-    start_line integer not null,
-    start_column integer not null,
-    -- Optional hash of the content of the region.
-    --
-    -- **Note:** Not stored in GeneralTexts, because the file content itself is,
-    -- and this is primarily to identify moved regions.
-    content_hash text,
-    primary key (file_hash, start_line, start_column),
-    foreign key (file_hash, start_line, start_column) references ContentSpans (file_hash, start_line, start_column) on delete cascade
-);
-
--- Table to store items (named regions).
-create table Items (
-    -- Used to detect duplicate entries in one collection for the same item
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null,
-    start_line integer not null,
-    start_column integer not null,
-    -- Name of the item.
-    --
-    -- **Note:** The fully qualified identifier is stored in ItemIdents.
-    name text not null,
-    -- The kind of the item such as functions, tests, structs, enums, classes, ...
-    kind integer not null,
-    primary key (file_hash, start_line, start_column),
-    foreign key (file_hash, start_line, start_column) references Regions (file_hash, start_line, start_column) on delete cascade
-);
-
-create table ItemIdents (
-    latest_collection integer not null references Collections (id) on delete cascade,
-    product_id text not null,
-    -- The product configuration the ident is valid in
-    config_hash text not null references GeneralJson (hash) on delete restrict,
-    -- File the element is defined in.
-    filepath text not null,
-    -- Hash of the file content.
-    file_hash text not null,
-    start_line integer not null,
-    start_column integer not null,
-    ident text not null,
-    primary key (product_id, filepath, start_line, start_column, config_hash),
-    foreign key (product_id, filepath) references ProductRelatedHashedFiles (product_id, filepath) on delete cascade,
-    foreign key (file_hash, start_line, start_column) references Items (file_hash, start_line, start_column) on delete cascade
-);
-
-create table UnnamedRegions (
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null,
-    start_line integer not null,
-    start_column integer not null,
-    -- The kind of the unnamed region such as selections, loops, anonymous blocks, ...
-    kind integer not null,
-    primary key (file_hash, start_line, start_column),
-    foreign key (file_hash, start_line, start_column) references Regions (file_hash, start_line, start_column) on delete cascade
-);
-
 -- Table to store coverage exclusions.
 -- Regions mapped to such exclusion anchors must be excluded from coverage analysis.
 create table CoverageExclusions (
@@ -266,32 +267,4 @@ create table CoverageExclusions (
     rationale_hash text not null references GeneralTexts (hash) on delete restrict,
     primary key (file_hash, start_line, start_column),
     foreign key (file_hash, start_line, start_column) references Anchors (file_hash, start_line, start_column) on delete cascade
-);
-
--- Table to store relations between anchors and regions.
---
--- ```rust
--- #[derive(Debug)]         ... <- item start
--- #[req("trace.element")]  ... <- anchor is the req-macro, mapping the trace to the item region
--- fn foo() {               ...
---   //...
--- }                        ... <- item end
--- ```
-create table AnchorRelatedRegions (
-    latest_collection integer not null references Collections (id) on delete cascade,
-    -- Hash of the file content.
-    file_hash text not null,
-    anchor_start_line integer not null,
-    anchor_start_column integer not null,
-    region_start_line integer not null,
-    region_start_column integer not null,
-    primary key (
-        file_hash,
-        anchor_start_line,
-        anchor_start_column,
-        region_start_line,
-        region_start_column
-    ),
-    foreign key (file_hash, anchor_start_line, anchor_start_column) references Anchors (file_hash, start_line, start_column) on delete cascade,
-    foreign key (file_hash, region_start_line, region_start_column) references Regions (file_hash, start_line, start_column) on delete cascade
 );
